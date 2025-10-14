@@ -1,3 +1,19 @@
+# Data files
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment
+.env
+venv/
+.idea/
+.vscode/
+
+# OS-specific
+.DS_Store
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
