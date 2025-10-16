@@ -1,5 +1,18 @@
 """
-Get, check and set all the files in the data directory
+CAN Bus Data File Management Module.
+
+This module provides utilities for discovering, validating,
+and cataloging CAN bus data files from a structured directory
+hierarchy. It loads configuration from YAML files and builds
+a comprehensive catalog of CSV files for anomaly detection
+analysis.
+
+The module follows a pipeline pattern:
+1. Load configuration from YAML (sets, subsets, base directory)
+2. Locate subdirectories based on configuration
+3. Build a catalog of all CSV files in the directory structure
+4. Validate files (check existence, non-empty size)
+5. Return cleaned catalog with validation statistics
 """
 
 import sys
