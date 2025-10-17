@@ -20,12 +20,14 @@ from pathlib import Path
 
 try:
     from ..utils import config_loader as cfg_loader
+    from ..utils import logger
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.utils import config_loader as cfg_loader
+    from src.utils import logger
 
 
-def get_config() -> dict[str, str | list[str]]:
+def get_config(log: logger.logging.Logger) -> dict[str, str | list[str]]:
     """
     Load and validate the configuration from the YAML file.
 
@@ -42,7 +44,8 @@ def get_config() -> dict[str, str | list[str]]:
 
     if missing_keys:
         missing_str = "', '".join(missing_keys)
-        print(f"Error! Missing key(s) '{missing_str}' in the config YAML file")
+        log.error(
+            f"Error! Missing key(s) '{missing_str}' in the config YAML file")
         sys.exit(f"Error! Required keys are: {', '.join(required_keys)}")
 
     return dir_names
@@ -100,7 +103,8 @@ def build_catalog(subdirs: dict[str, dict[str, Path]]
     }
 
 
-def validate_files(file_catalog: dict[str, dict[str, list[Path]]]
+def validate_files(file_catalog: dict[str, dict[str, list[Path]]],
+                   log: logger.logging.Logger
                    ) -> dict[str, dict[str, list[Path]]]:
     """
     Check the csv files and remove invalid ones.
@@ -120,15 +124,15 @@ def validate_files(file_catalog: dict[str, dict[str, list[Path]]]
             for f in csv_files:
                 # Check if file exists first
                 if not f.is_file():
-                    print(f"Warning! '{f.stem}' is not a file, "
-                          f"dropped from '{sub_dir}' inside '{key}'")
+                    log.warning(f"Warning! '{f.stem}' is not a file, "
+                                f"dropped from '{sub_dir}' inside '{key}'")
                     removed_count += 1
                     continue
 
                 # Only check file size if file exists
                 if not f.stat().st_size > 1:
-                    print(f"Warning! '{f.stem}' is empty, "
-                          f"dropped from '{sub_dir}' inside '{key}'")
+                    log.warning(f"Warning! '{f.stem}' is empty, "
+                                f"dropped from '{sub_dir}' inside '{key}'")
                     removed_count += 1
                     continue
 
@@ -143,25 +147,26 @@ def validate_files(file_catalog: dict[str, dict[str, list[Path]]]
     total_removed = sum(
             sum(stats.values()) for stats in removed_stats.values())
     if total_removed > 0:
-        print(f"\nValidation complete. Total files removed: {total_removed}")
+        log.info(
+            f"Validation complete. Total files removed: {total_removed}")
     else:
-        print("\nValidation complete. All files are valid.")
+        log.info("Validation complete. All files are valid.")
 
     return file_catalog
 
 
-def mk_catalog() -> dict[str, dict[str, list[Path]]]:
+def mk_catalog(log: logger.logging.Logger) -> dict[str, dict[str, list[Path]]]:
     """build and return a catalog of files"""
-    cfg: dict[str, str | list[str]] = get_config()
+    cfg: dict[str, str | list[str]] = get_config(log)
     subdirs_path: dict[str, dict[str, Path]] = locate_subdirectory_files(cfg)
     all_file_catalog: dict[str, dict[str, list[Path]]] = \
         build_catalog(subdirs_path)
 
     # Get both the cleaned catalog and validation stats
     catalog: dict[str, dict[str, list[Path]]] = \
-        validate_files(all_file_catalog)
+        validate_files(all_file_catalog, log)
     return catalog
 
 
 if __name__ == "__main__":
-    mk_catalog()
+    mk_catalog(log=logger.setup_logger(log_name='make_catalog.log'))
