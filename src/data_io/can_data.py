@@ -18,11 +18,11 @@ The module follows a pipeline pattern:
 import sys
 from pathlib import Path
 
-if __name__ == "__main__" or __package__ is None:
-    # add project root (two levels up) to sys.path
-    sys.path.append(str(Path(__file__).resolve().parents[2]))
-
-import src.utils.config_loader as cfg_loader
+try:
+    from ..utils import config_loader as cfg_loader
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from src.utils import config_loader as cfg_loader
 
 
 def get_config() -> dict[str, str | list[str]]:
