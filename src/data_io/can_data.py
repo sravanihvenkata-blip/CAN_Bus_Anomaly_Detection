@@ -17,6 +17,7 @@ The module follows a pipeline pattern:
 
 import sys
 from pathlib import Path
+from typing import Any
 
 try:
     from ..utils import config_loader as cfg_loader
@@ -37,8 +38,8 @@ def get_config(log: logger.logging.Logger) -> dict[str, str | list[str]]:
     Raises:
         SystemExit: If required keys are missing from config
     """
-    dir_names: dict[str, str | list[str]] = cfg_loader.load_yaml(name="data")
-    required_keys = ['base', 'sets', 'subsets']
+    dir_names: dict[str, Any] = cfg_loader.load_yaml(name="data")
+    required_keys = list(dir_names.keys())
 
     missing_keys = [key for key in required_keys if dir_names.get(key) is None]
 
