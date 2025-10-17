@@ -150,11 +150,18 @@ def validate_files(file_catalog: dict[str, dict[str, list[Path]]]
     return file_catalog
 
 
-if __name__ == "__main__":
+def mk_catalog() -> dict[str, dict[str, list[Path]]]:
+    """build and return a catalog of files"""
     cfg: dict[str, str | list[str]] = get_config()
     subdirs_path: dict[str, dict[str, Path]] = locate_subdirectory_files(cfg)
     all_file_catalog: dict[str, dict[str, list[Path]]] = \
         build_catalog(subdirs_path)
 
     # Get both the cleaned catalog and validation stats
-    catalog = validate_files(all_file_catalog)
+    catalog: dict[str, dict[str, list[Path]]] = \
+        validate_files(all_file_catalog)
+    return catalog
+
+
+if __name__ == "__main__":
+    mk_catalog()
