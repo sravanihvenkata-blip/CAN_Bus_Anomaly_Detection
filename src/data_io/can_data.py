@@ -155,6 +155,28 @@ def validate_files(file_catalog: dict[str, dict[str, list[Path]]],
     return file_catalog
 
 
+def log_data_summary(file_catalog: dict[str, dict[str, list[Path]]],
+                     log: logger.logging.Logger) -> None:
+    """
+    Log the main dirs, subdirs, and number of files in
+    the catalog
+    """
+    subdirs = \
+        list(list(file_catalog.values())[0].keys()) if file_catalog else []
+
+    # Calculate total number of files across all sets and subdirs
+    total_files = sum(
+        len(files)
+        for set_dict in file_catalog.values()
+        for files in set_dict.values()
+    )
+
+    log.info("Summary of the file catalog:\n"
+             f"\t\t- Main dirs are: {list(file_catalog.keys())}\n"
+             f"\t\t- Subdirs are: {subdirs}\n"
+             f"\t\t- Total number of files: {total_files}")
+
+
 def mk_catalog(log: logger.logging.Logger) -> dict[str, dict[str, list[Path]]]:
     """build and return a catalog of files"""
     cfg: dict[str, str | list[str]] = get_config(log)
@@ -165,6 +187,7 @@ def mk_catalog(log: logger.logging.Logger) -> dict[str, dict[str, list[Path]]]:
     # Get both the cleaned catalog and validation stats
     catalog: dict[str, dict[str, list[Path]]] = \
         validate_files(all_file_catalog, log)
+    log_data_summary(all_file_catalog, log)
     return catalog
 
 
