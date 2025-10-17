@@ -101,15 +101,12 @@ def build_catalog(subdirs: dict[str, dict[str, Path]]
 
 
 def validate_files(file_catalog: dict[str, dict[str, list[Path]]]
-                   ) -> tuple[dict[str, dict[str, list[Path]]],
-                              dict[str, dict[str, int]]]:
+                   ) -> dict[str, dict[str, list[Path]]]:
     """
     Check the csv files and remove invalid ones.
 
     Returns:
-        tuple: (cleaned_catalog, removed_files_stats)
-            - cleaned_catalog: The catalog with invalid files removed
-            - removed_files_stats: Stats about removed files per set & subset
+        - cleaned_catalog: The catalog with invalid files removed
     """
     removed_stats: dict[str, dict[str, int]] = {}
 
@@ -142,7 +139,15 @@ def validate_files(file_catalog: dict[str, dict[str, list[Path]]]
             file_catalog[key][sub_dir] = valid_files
             removed_stats[key][sub_dir] = removed_count
 
-    return file_catalog, removed_stats
+    # Print summary of validation results
+    total_removed = sum(
+            sum(stats.values()) for stats in removed_stats.values())
+    if total_removed > 0:
+        print(f"\nValidation complete. Total files removed: {total_removed}")
+    else:
+        print("\nValidation complete. All files are valid.")
+
+    return file_catalog
 
 
 if __name__ == "__main__":
@@ -152,12 +157,4 @@ if __name__ == "__main__":
         build_catalog(subdirs_path)
 
     # Get both the cleaned catalog and validation stats
-    catalog, validation_stats = validate_files(all_file_catalog)
-
-    # Print summary of validation results
-    total_removed = sum(
-        sum(stats.values()) for stats in validation_stats.values())
-    if total_removed > 0:
-        print(f"\nValidation complete. Total files removed: {total_removed}")
-    else:
-        print("\nValidation complete. All files are valid.")
+    catalog = validate_files(all_file_catalog)
