@@ -1,0 +1,6 @@
+columns:
+  - timestamp
+  - arbitration_id
+  - data_field
+  - attack
+
