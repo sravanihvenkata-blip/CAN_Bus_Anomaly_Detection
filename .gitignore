@@ -1,5 +1,7 @@
 # Data files
-data/
+data/processed
+data/raw
+data/final_dataset
 
 # Python
 __pycache__/
@@ -177,6 +179,3 @@ cython_debug/
 
 # VSCode configuration files
 .vscode/
-
-# Data folder
-data/
