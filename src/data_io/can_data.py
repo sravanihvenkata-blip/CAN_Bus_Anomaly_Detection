@@ -58,10 +58,12 @@ def locate_subdirectory_files(dir_names: dict[str, str | list[str]]
     Build directory paths for all sets and subsets.
 
     Args:
-        dir_names: Configuration containing 'base', 'sets', and 'subsets'
+        dir_names: Configuration containing 'base', 'sets',
+        and 'subsets'
 
     Returns:
-        Dictionary mapping set names to subset names to directory paths
+        Dictionary mapping set names to subset names to
+        directory paths
 
     Raises:
         ValueError: If 'base' is not a string
@@ -90,10 +92,12 @@ def build_catalog(subdirs: dict[str, dict[str, Path]]
     Build a catalog of CSV files from subdirectories.
 
     Args:
-        subdirs: Dictionary mapping set names to subdirectory paths
+        subdirs: Dictionary mapping set names to subdirectory
+        paths
 
     Returns:
-        Dictionary mapping set names to subdirectory names to CSV file lists
+        Dictionary mapping set names to subdirectory names
+        to CSV file lists
     """
     return {
         set_name: {
