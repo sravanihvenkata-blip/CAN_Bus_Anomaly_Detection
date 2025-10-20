@@ -37,13 +37,13 @@ def check_cvs(
         log: logger.logging.Logger) -> pd.DataFrame | None:
     """Open the CSV file and validate its columns"""
     df = pd.read_csv(f_path, sep=',', nrows=5)
-    if not _check_columns(df, expected_columns, f_path.stem, log):
+    if not _check_columns_names(df, expected_columns, f_path.stem, log):
         return None
 
     return df
 
 
-def _check_columns(
+def _check_columns_names(
         df: pd.DataFrame, expected_columns: list[str],
         f_name: str, log: logger.logging.Logger) -> bool:
     """Make sure all the files have the main columns"""
