@@ -41,8 +41,9 @@ def check_cvs(
     if not _check_columns_names(df, expected_columns, f_path.stem, log):
         return None
     df.drop_duplicates(inplace=True)
-    _check_nans(df, f_path, log)
-
+    df = _check_nans(df, f_path, log)
+    if df.empty:
+        return None
     return df
 
 
@@ -60,11 +61,14 @@ def _check_columns_names(
 
 def _check_nans(df: pd.DataFrame,
                 f_path: Path,
-                log: logger.logging.Logger) -> None:
+                log: logger.logging.Logger) -> pd.DataFrame:
     """check weathere there is Nan in data"""
     nan_counts: pd.Series = df.isna().sum()
     if (nan_counts > 0).any():
-        log.warning(f"There is Nan in: {f_path}:\n\t{nan_counts}\n")
+        log.warning(f"There is Nan in: {f_path}:\n\t{nan_counts}\n"
+                    "\tThe rows contains with missing data is droped.")
+        df = df.dropna(ignore_index=True)
+    return df
 
 
 def validate_file(catalog_files: dict[str, dict[str, list[Path]]],
