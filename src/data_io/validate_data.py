@@ -4,12 +4,14 @@ from all the csv files
 """
 
 import sys
+import re
+import random
 from pathlib import Path
 from typing import Iterator
 from typing import Any
-import random
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import pandas as pd
+
 
 try:
     from ..utils import config_loader as cfg_loader
@@ -35,7 +37,9 @@ def iterate_files(catalog_files: dict[str, dict[str, list[Path]]]
 
 def check_cvs(
         f_path: Path, expected_columns: list[str],
-        log: logger.logging.Logger) -> pd.DataFrame | None:
+        write_root: dict[str, str],
+        log: logger.logging.Logger
+        ) -> None | bool:
     """Open the CSV file and validate its columns"""
     df = pd.read_csv(f_path, sep=',')
     if not _check_columns_names(df, expected_columns, f_path.stem, log):
@@ -44,7 +48,9 @@ def check_cvs(
     df = _check_nans(df, f_path, log)
     if df.empty:
         return None
-    return df[expected_columns]
+    _dump_clean(df, f_path, write_root, log)
+    del df
+    return True
 
 
 def _check_columns_names(
@@ -71,24 +77,34 @@ def _check_nans(df: pd.DataFrame,
     return df
 
 
-def validate_file(catalog_files: dict[str, dict[str, list[Path]]],
-                  log: logger.logging.Logger
-                  ) -> None:
-    """Validate files"""
-    cvs_cfg: dict[str, Any] = cfg_loader.load_yaml('cvs')
-    excepted_columns: list[str] = cvs_cfg['columns']
-    for _, _, f_i in iterate_files(catalog_files):
-        check_cvs(f_i, excepted_columns, log)
+def _dump_clean(
+        df: pd.DataFrame, f_path: Path, write_root: dict[str, str],
+        log: logger.logging.Logger) -> None:
+    """Write the cleaned df into a file"""
+
+    write_path = Path(re.sub(list(write_root.keys())[0],
+                             list(write_root.values())[0],
+                             str(f_path)))
+    try:
+        write_path.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        log.warning(f'Directory creation failed: {e}')
+
+    try:
+        df.to_csv(write_path, index=False)
+    except (OSError, ValueError, pd.errors.EmptyDataError) as e:
+        log.warning(f'File writing failed: {e}')
 
 
 def _worker(f_path: Path,
             expected_columns: list[str],
+            write_root: dict[str, str],
             log: logger.logging.Logger
             ) -> tuple[Path, bool]:
     """Worker: call check_cvs for a single file"""
     try:
-        df = check_cvs(f_path, expected_columns, log)
-        return (f_path, df is not None)
+        flag_pass = check_cvs(f_path, expected_columns, write_root, log)
+        return (f_path, flag_pass is not None)
     except (pd.errors.ParserError, UnicodeDecodeError) as err:
         log.error(f"Error reading '{f_path}': {err}")
         return (f_path, False)
@@ -115,8 +131,9 @@ def _get_files_to_checks(catalog_files: dict[str, dict[str, list[Path]]],
 def validate_file_parallel(
         catalog_files: dict[str, dict[str, list[Path]]],
         log: logger.logging.Logger,
+        cfg: dict[str, Any],
+        check_percentage: float = 1.0,
         max_worker: int = 8,
-        check_percentage: float = 1.0
         ) -> None:
     """"Validate data in parallel"""
 
@@ -125,22 +142,27 @@ def validate_file_parallel(
         catalog_files, check_percentage, log)
 
     expected_columns: list[str] = cvs_cfg['columns']
+    cleaned_base_value = cfg['cleaned_base'][0]
 
     results: list[tuple[Path, bool]] = []
     with ThreadPoolExecutor(max_workers=max_worker) as executer:
         future_to_file = {executer.submit(
-            _worker, f, expected_columns, log): f for f in files_to_check}
+            _worker, f, expected_columns, cleaned_base_value, log):
+            f for f in files_to_check}
 
         for future in as_completed(future_to_file):
             f_path, success = future.result()
             results.append((f_path, success))
             if not success:
                 log.warning(f"[FAILED] {f_path.stem}")
-    total_ok: int = sum(s for _, s in results)
-    log.info(f"Number of files passed validations: '{total_ok}'")
+
+    log.info(
+        f"Number of files passed validations: '{sum(s for _, s in results)}'")
 
 
 if __name__ == '__main__':
     LOG = logger.setup_logger(log_name='validate_data.log')
-    catalog: dict[str, dict[str, list[Path]]] = mk_catalog(log=LOG)
-    validate_file_parallel(catalog, log=LOG, check_percentage=0.1)
+    CATALOG: dict[str, dict[str, list[Path]]]
+    CFG: dict[str, Any]
+    CATALOG, CFG = mk_catalog(log=LOG)
+    validate_file_parallel(CATALOG, log=LOG, cfg=CFG, check_percentage=0.1)
