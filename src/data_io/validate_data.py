@@ -41,6 +41,8 @@ def check_cvs(
     if not _check_columns_names(df, expected_columns, f_path.stem, log):
         return None
     df.drop_duplicates(inplace=True)
+    _check_nans(df, f_path, log)
+
     return df
 
 
@@ -54,6 +56,15 @@ def _check_columns_names(
         return True
     log.warning(f"Columns in '{f_name}' does not contain the needed ones")
     return False
+
+
+def _check_nans(df: pd.DataFrame,
+                f_path: Path,
+                log: logger.logging.Logger) -> None:
+    """check weathere there is Nan in data"""
+    nan_counts: pd.Series = df.isna().sum()
+    if (nan_counts > 0).any():
+        log.warning(f"There is Nan in: {f_path}:\n\t{nan_counts}\n")
 
 
 def validate_file(catalog_files: dict[str, dict[str, list[Path]]],
@@ -128,4 +139,4 @@ def validate_file_parallel(
 if __name__ == '__main__':
     LOG = logger.setup_logger(log_name='validate_data.log')
     catalog: dict[str, dict[str, list[Path]]] = mk_catalog(log=LOG)
-    validate_file_parallel(catalog, log=LOG, check_percentage=0.1)
+    validate_file_parallel(catalog, log=LOG, check_percentage=1)
