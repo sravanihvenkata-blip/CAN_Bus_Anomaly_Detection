@@ -10,113 +10,49 @@
 
 This project aims to compare the performance of these two approaches, highlighting the trade-offs between knowledge-based feature engineering and end-to-end deep learning for intrusion detection in automotive networks.
 
-## Dataset Acquisition and Preprocessing
+## Project Strategy and Rationale
 
-The project will utilize two publicly available datasets:
+### Two-Dataset Approach
 
-1.  **OTIDS (Offensive-Defensive-Oriented Tiny Intrusion Dataset):** Contains a mix of normal and attack traffic.
-    https://ocslab.hksecurity.net/Dataset/CAN-intrusion-dataset
-2.  **can-train-and-test:** A dataset specifically created for training and testing CAN intrusion detection systems.
-    https://data.dtu.dk/articles/dataset/can-train-and-test/24805533?file=43632393
+This project utilizes a robust, two-dataset strategy to rigorously train and evaluate the different modeling techniques. This is a deliberate choice designed to simulate real-world scenarios and test the generalization capabilities of our models.
 
-**Steps:**
+1.  **OTIDS Dataset (for Supervised Learning):** The OTIDS dataset is pre-labeled with specific, known attack types (DoS, Fuzzy, Impersonation). This makes it perfectly suited for training a **supervised model**, which acts like a signature-based system designed to recognize the exact patterns of attacks it has been trained on.
 
-1.  **Download Datasets:** Acquire the datasets from their respective sources.
-2.  **Parsing:** Develop parsers to read the raw CAN message data from the log files. Each message will be parsed to extract the following fields:
-    *   Timestamp
-    *   CAN ID
-    *   Data Payload
-3.  **Merging and Synchronization:**
-    *   Merge the datasets into a unified format.
-    *   Synchronize the timestamps to ensure a consistent time series of CAN messages.
-4.  **Labeling:** Label the data based on the provided attack information. This will be crucial for the supervised learning approach.
+2.  **can-train-and-test Dataset (for Unsupervised Learning):** An unsupervised model must be trained exclusively on normal traffic to learn a baseline of correct behavior. The `can-train-and-test` dataset is structured for this purpose, providing a clean training set of normal data. This allows our unsupervised model to function as an **anomaly-based system**, whose strength is in detecting novel, zero-day attacks by identifying deviations from the established norm.
 
-## Feature Engineering (Approach 1)
+### Importance of the Strategy
 
-This approach focuses on creating meaningful features from the raw CAN data.
+This dual-dataset approach is critical for a comprehensive evaluation. It allows for **cross-dataset validation**, where a model trained on one dataset is tested against a completely different one. This is the ultimate test of a model's ability to generalize and perform in real-world conditions beyond the specific data it was trained on. By comparing the performance of both models across both datasets, we can draw meaningful conclusions about the trade-offs between supervised (signature-based) and unsupervised (anomaly-based) intrusion detection.
 
-**Steps:**
+## Exploratory Data Analysis (EDA) and Key Findings
 
-1.  **Inter-message Arrival Times (IAT):**
-    *   Calculate the time difference between consecutive messages for each CAN ID.
-    *   Compute statistical features (mean, std, min, max) of IAT within a sliding window.
-2.  **CAN ID Sequence Modeling:**
-    *   Model the sequence of CAN IDs to capture the expected order of messages.
-    *   Use n-grams to represent the sequence of CAN IDs within a sliding window.
-3.  **Sliding Window Aggregation:**
-    *   Create a sliding window of a fixed size (e.g., 100 messages).
-    *   For each window, compute aggregated features, such as:
-        *   Frequency of each CAN ID.
-        *   Statistical properties of the data payload.
-        *   IAT features.
+EDA was performed on the OTIDS dataset to identify statistical differences between normal and attack traffic. These findings are crucial for validating our feature engineering strategy.
 
-## Modeling Strategy (Approach 1 - Supervised Classification)
+### Feature Insight: Shannon Entropy
 
-**Model:** Random Forest or XGBoost classifier.
+To help our models detect certain attacks, we engineer features that summarize the characteristics of the CAN message payloads. One of the most powerful features is **Shannon Entropy**.
 
-**Steps:**
+*   **What it is:** Shannon Entropy is a measure of the uncertainty or randomness in data. A predictable, repetitive message payload (e.g., `00 01 00 01 00 01`) has very low entropy, while a random-looking payload (e.g., `d4 a6 e3 a9 23 aa`) has high entropy.
+*   **The Formula:** It is calculated as: `H(X) = - Σ [ P(xᵢ) * log₂(P(xᵢ)) ]`, where `P(xᵢ)` is the probability of each unique byte appearing in the payload.
+*   **Why it's important:** Normal CAN messages are often highly structured and have low entropy. In contrast, **Fuzzy Attacks**, which inject random garbage data, produce high-entropy payloads. This makes Shannon Entropy a highly effective feature for detecting this specific and common attack vector.
 
-1.  **Training:**
-    *   Train the classifier on the pre-processed and feature-engineered training data.
-    *   The classifier will learn the relationship between the engineered features and the labeled attack types.
-2.  **Evaluation:**
-    *   Evaluate the model on the predefined test splits.
-    *   The focus will be on the model's ability to generalize to unseen data.
+### Key EDA Findings
 
-## Modeling Strategy (Approach 2 - Unsupervised Deep Learning)
+The visualizations generated in the `run_eda.py` notebook revealed several clear indicators of attack traffic:
 
-**Model:** LSTM Autoencoder.
+1.  **CAN ID Frequency:** DoS (Denial of Service) attacks were clearly visible as a massive spike in the frequency of a single CAN ID, overwhelming the bus. In contrast, normal traffic showed a balanced and distributed frequency of IDs.
 
-**Steps:**
+2.  **Inter-Arrival Time (IAT):** During a DoS attack, the time between messages for the targeted ID drops to near-zero. Our boxplots showed that the IAT for attacked IDs was significantly lower and less varied than for normal, periodic messages.
 
-1.  **Training:**
-    *   Train the LSTM Autoencoder exclusively on normal CAN traffic.
-    *   The model will learn to reconstruct the normal sequence of CAN messages.
-2.  **Anomaly Detection:**
-    *   For a new sequence of CAN messages, calculate the reconstruction error.
-    *   A high reconstruction error indicates a deviation from the learned normal behavior, and thus, an anomaly.
-    *   A threshold will be determined to classify a sequence as an anomaly.
+3.  **Payload Entropy:** The violin plots demonstrated that Fuzzy attacks had a significantly higher and more varied entropy distribution compared to the consistently low entropy of Normal, DoS, and Impersonation payloads. This confirms that entropy is a key feature for identifying fuzzing.
 
-## Evaluation Metrics
+4.  **CAN ID Sequence:** The heatmap of normal traffic showed clear, strong patterns, indicating that certain messages predictably follow others. Attack traffic disrupts these patterns, and this disruption can be used as another feature for detection.
 
-The performance of both models will be evaluated using a comprehensive set of metrics:
+## Conclusion and Next Steps
 
-*   **Precision:** The ratio of correctly predicted positive observations to the total predicted positive observations.
-*   **Recall (Sensitivity):** The ratio of correctly predicted positive observations to all observations in the actual class.
-*   **F1-Score:** The weighted average of Precision and Recall.
-*   **AUC-ROC:** The Area Under the Receiver Operating Characteristic Curve, which provides an aggregate measure of performance across all possible classification thresholds.
-*   **Confusion Matrix:** A table used to describe the performance of a classification model on a set of test data for which the true values are known.
+The exploratory data analysis has successfully validated our initial hypothesis: there are clear, statistically significant differences between normal and malicious CAN bus traffic. The features identified during EDA, particularly Inter-Arrival Time and Shannon Entropy, are confirmed to be strong predictors of specific attack types.
 
-These metrics will be calculated for each of the different test splits to assess the models' performance in various scenarios.
+This provides a solid foundation for the next phases of the project:
 
-## Dependencies
-
-**Python Libraries:**
-
-*   `pandas`: For data manipulation and analysis.
-*   `numpy`: For numerical operations.
-*   `scikit-learn`: For machine learning algorithms (Random Forest, XGBoost) and evaluation metrics.
-*   `tensorflow` or `pytorch`: For implementing the LSTM Autoencoder.
-*   `matplotlib` and `seaborn`: For data visualization.
-
-## Deliverables
-
-1.  **Jupyter Notebooks:**
-    *   A notebook for data preprocessing and feature engineering.
-    *   A notebook for the supervised classification approach.
-    *   A notebook for the unsupervised deep learning approach.
-2.  **Performance Analysis Report:**
-    *   A detailed report comparing the performance of the two models.
-    *   The report will include the evaluation metrics, confusion matrices, and a discussion of the results.
-3.  **Saved Model Files:**
-    *   The trained supervised classifier model.
-    *   The trained LSTM Autoencoder model.
-
-
-## References
-
-1. * CAN data format: https://www.csselectronics.com/cdn/shop/files/raw-can-bus-data-j1939-asammdf-canedge.png
-   * https://www.csselectronics.com/pages/can-bus-simple-intro-tutorial
-
-
-#### Above mentioned approaches and evaluation metrics are still the initial idea, the end approaches might vary as the implementation evolve and also how the model responds on the data
+1.  **Complete Feature Engineering:** Implement the feature creation logic outlined.
+2.  **Model Training:** Train and evaluate the supervised and unsupervised models as described in the project objectives.
