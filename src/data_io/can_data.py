@@ -39,7 +39,7 @@ def get_config(log: logger.logging.Logger) -> dict[str, str | list[str]]:
         SystemExit: If required keys are missing from config
     """
     dir_names: dict[str, Any] = cfg_loader.load_yaml(name="data")
-    required_keys = list(dir_names.keys())
+    required_keys = ["base", "cleaned_base", "sets", "subsets"]
 
     missing_keys = [key for key in required_keys if dir_names.get(key) is None]
 
@@ -182,7 +182,9 @@ def log_data_summary(file_catalog: dict[str, dict[str, list[Path]]],
              f"\t\t- Total number of files: {total_files}")
 
 
-def mk_catalog(log: logger.logging.Logger) -> dict[str, dict[str, list[Path]]]:
+def mk_catalog(log: logger.logging.Logger
+               ) -> tuple[dict[str, dict[str, list[Path]]],
+                          dict[str, str | list[str]]]:
     """build and return a catalog of files"""
     cfg: dict[str, str | list[str]] = get_config(log)
     subdirs_path: dict[str, dict[str, Path]] = locate_subdirectory_files(cfg)
@@ -193,7 +195,7 @@ def mk_catalog(log: logger.logging.Logger) -> dict[str, dict[str, list[Path]]]:
     catalog: dict[str, dict[str, list[Path]]] = \
         validate_files(all_file_catalog, log)
     log_data_summary(all_file_catalog, log)
-    return catalog
+    return catalog, cfg
 
 
 if __name__ == "__main__":
