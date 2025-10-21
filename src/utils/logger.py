@@ -60,6 +60,7 @@ def setup_logger(log_name: str) -> logging.Logger:
         logger.setLevel(logging.DEBUG)
         log_file: str = check_log_file(log_name)
         write_header(log_file)
+        print(f"The new log file: {log_file}")
 
         file_handler = logging.FileHandler(log_file)
         file_handler.setLevel(logging.DEBUG)
