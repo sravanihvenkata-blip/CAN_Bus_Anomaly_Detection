@@ -123,7 +123,7 @@ def _get_files_to_checks(catalog_files: dict[str, dict[str, list[Path]]],
         log.info(f"'{num}' files outs of '{nn}' are checked")
         all_files = random.sample(all_files, num)
     else:
-        log.info(f"All files outs ,'{nn}' files, are checked")
+        log.info(f"All files,'{nn}' files, will be checked")
 
     return all_files
 
@@ -160,9 +160,16 @@ def validate_file_parallel(
         f"Number of files passed validations: '{sum(s for _, s in results)}'")
 
 
+def run_validate(log: logger.logging.Logger
+                 ) -> dict[str, dict[str, list[Path]]]:
+    """Run validation"""
+    catalog: dict[str, dict[str, list[Path]]]
+    cfg: dict[str, Any]
+    catalog, cfg = mk_catalog(log=log)
+    validate_file_parallel(catalog, log=log, cfg=cfg, check_percentage=1)
+
+    return catalog
+
+
 if __name__ == '__main__':
-    LOG = logger.setup_logger(log_name='validate_data.log')
-    CATALOG: dict[str, dict[str, list[Path]]]
-    CFG: dict[str, Any]
-    CATALOG, CFG = mk_catalog(log=LOG)
-    validate_file_parallel(CATALOG, log=LOG, cfg=CFG, check_percentage=0.1)
+    run_validate(log=logger.setup_logger(log_name='validate_data.log'))
