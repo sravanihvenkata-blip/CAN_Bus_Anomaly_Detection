@@ -44,7 +44,7 @@ def check_cvs(
     df = _check_nans(df, f_path, log)
     if df.empty:
         return None
-    return df
+    return df[expected_columns]
 
 
 def _check_columns_names(
@@ -143,4 +143,4 @@ def validate_file_parallel(
 if __name__ == '__main__':
     LOG = logger.setup_logger(log_name='validate_data.log')
     catalog: dict[str, dict[str, list[Path]]] = mk_catalog(log=LOG)
-    validate_file_parallel(catalog, log=LOG, check_percentage=1)
+    validate_file_parallel(catalog, log=LOG, check_percentage=0.1)
