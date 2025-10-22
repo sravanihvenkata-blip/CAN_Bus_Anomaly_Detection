@@ -39,18 +39,18 @@ def check_cvs(
         f_path: Path, expected_columns: list[str],
         write_root: dict[str, str],
         log: logger.logging.Logger
-        ) -> None | bool:
+        ) -> tuple[None | bool, None | pd.Series]:
     """Open the CSV file and validate its columns"""
     df = pd.read_csv(f_path, sep=',')
     if not _check_columns_names(df, expected_columns, f_path.stem, log):
-        return None
+        return None, None
     df.drop_duplicates(inplace=True)
-    df = _check_nans(df, f_path, log)
+    df, nan_counts = _check_nans(df, f_path, log)
     if df.empty:
-        return None
+        return None, None
     _dump_clean(df, f_path, write_root, log)
     del df
-    return True
+    return True, nan_counts
 
 
 def _check_columns_names(
@@ -67,14 +67,15 @@ def _check_columns_names(
 
 def _check_nans(df: pd.DataFrame,
                 f_path: Path,
-                log: logger.logging.Logger) -> pd.DataFrame:
+                log: logger.logging.Logger
+                ) -> tuple[pd.DataFrame, pd.Series]:
     """check weathere there is Nan in data"""
     nan_counts: pd.Series = df.isna().sum()
     if (nan_counts > 0).any():
         log.warning(f"There is Nan in: {f_path}:\n\t{nan_counts}\n"
                     "\tThe rows contains with missing data is droped.")
         df = df.dropna(ignore_index=True)
-    return df
+    return df, nan_counts
 
 
 def _dump_clean(
@@ -100,14 +101,15 @@ def _worker(f_path: Path,
             expected_columns: list[str],
             write_root: dict[str, str],
             log: logger.logging.Logger
-            ) -> tuple[Path, bool]:
+            ) -> tuple[Path, bool, None | pd.Series]:
     """Worker: call check_cvs for a single file"""
     try:
-        flag_pass = check_cvs(f_path, expected_columns, write_root, log)
-        return (f_path, flag_pass is not None)
+        flag_pass, nan_counts = \
+            check_cvs(f_path, expected_columns, write_root, log)
+        return (f_path, flag_pass is not None, nan_counts)
     except (pd.errors.ParserError, UnicodeDecodeError) as err:
         log.error(f"Error reading '{f_path}': {err}")
-        return (f_path, False)
+        return (f_path, False, None)
 
 
 def _get_files_to_checks(catalog_files: dict[str, dict[str, list[Path]]],
@@ -144,20 +146,20 @@ def validate_file_parallel(
     expected_columns: list[str] = cvs_cfg['columns']
     cleaned_base_value = cfg['cleaned_base'][0]
 
-    results: list[tuple[Path, bool]] = []
+    results: list[tuple[Path, bool, None | pd.Series]] = []
     with ThreadPoolExecutor(max_workers=max_worker) as executer:
         future_to_file = {executer.submit(
             _worker, f, expected_columns, cleaned_base_value, log):
             f for f in files_to_check}
 
         for future in as_completed(future_to_file):
-            f_path, success = future.result()
-            results.append((f_path, success))
+            f_path, success, nan_counts = future.result()
+            results.append((f_path, success, nan_counts))
             if not success:
                 log.warning(f"[FAILED] {f_path.stem}")
 
-    log.info(
-        f"Number of files passed validations: '{sum(s for _, s in results)}'")
+    log.info("Number of files passed validations: '"
+             f"{sum(s for _, s, _ in results)}'")
 
 
 def run_validate(log: logger.logging.Logger
