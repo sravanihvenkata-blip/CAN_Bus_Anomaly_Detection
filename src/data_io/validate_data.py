@@ -9,6 +9,7 @@ import random
 from pathlib import Path
 from typing import Iterator
 from typing import Any
+from dataclasses import dataclass
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import pandas as pd
 
@@ -22,6 +23,15 @@ except ImportError:
     from src.utils import logger
     from src.data_io.can_data import mk_catalog
     from src.utils import config_loader as cfg_loader
+
+
+@dataclass
+class CheckStats:
+    """Return prameters from check_cvs"""
+    success: bool | None = None  # if df
+    df_len: int | None = None  # length if df
+    nan_couns: pd.Series | None = None  # number of missing values if df
+    path: Path | None = None  # Path of the file
 
 
 def iterate_files(catalog_files: dict[str, dict[str, list[Path]]]
@@ -39,18 +49,19 @@ def check_cvs(
         f_path: Path, expected_columns: list[str],
         write_root: dict[str, str],
         log: logger.logging.Logger
-        ) -> tuple[None | bool, None | pd.Series]:
+        ) -> CheckStats:
     """Open the CSV file and validate its columns"""
     df = pd.read_csv(f_path, sep=',')
+    df_len = df.shape[0]
     if not _check_columns_names(df, expected_columns, f_path.stem, log):
-        return None, None
+        return CheckStats(None, None, None, None)
     df.drop_duplicates(inplace=True)
     df, nan_counts = _check_nans(df, f_path, log)
     if df.empty:
-        return None, None
+        return CheckStats(None, None, None, None)
     _dump_clean(df, f_path, write_root, log)
     del df
-    return True, nan_counts
+    return CheckStats(True, df_len, nan_counts, None)
 
 
 def _check_columns_names(
@@ -101,15 +112,16 @@ def _worker(f_path: Path,
             expected_columns: list[str],
             write_root: dict[str, str],
             log: logger.logging.Logger
-            ) -> tuple[Path, bool, None | pd.Series]:
+            ) -> CheckStats:
     """Worker: call check_cvs for a single file"""
+    checked_stats = CheckStats()
+    checked_stats.path = f_path
     try:
-        flag_pass, nan_counts = \
-            check_cvs(f_path, expected_columns, write_root, log)
-        return (f_path, flag_pass is not None, nan_counts)
+        checked_stats = check_cvs(f_path, expected_columns, write_root, log)
+        return checked_stats
     except (pd.errors.ParserError, UnicodeDecodeError) as err:
         log.error(f"Error reading '{f_path}': {err}")
-        return (f_path, False, None)
+        return checked_stats
 
 
 def _get_files_to_checks(catalog_files: dict[str, dict[str, list[Path]]],
@@ -146,20 +158,23 @@ def validate_file_parallel(
     expected_columns: list[str] = cvs_cfg['columns']
     cleaned_base_value = cfg['cleaned_base'][0]
 
-    results: list[tuple[Path, bool, None | pd.Series]] = []
+    results: list[CheckStats] = []
     with ThreadPoolExecutor(max_workers=max_worker) as executer:
         future_to_file = {executer.submit(
             _worker, f, expected_columns, cleaned_base_value, log):
             f for f in files_to_check}
 
         for future in as_completed(future_to_file):
-            f_path, success, nan_counts = future.result()
-            results.append((f_path, success, nan_counts))
-            if not success:
-                log.warning(f"[FAILED] {f_path.stem}")
+            checked_stats = future.result()
+            results.append(checked_stats)
+            if not checked_stats.success:
+                if checked_stats.path is not None:
+                    log.warning(f"[FAILED] {checked_stats.path.stem}")
+                else:
+                    log.warning(f"[FAILED] {checked_stats.path}")
 
-    log.info("Number of files passed validations: '"
-             f"{sum(s for _, s, _ in results)}'")
+    log.info("Number of files passed validations:\n '"
+             f"{sum(1 for s in results if s.success)}'")
 
 
 def run_validate(log: logger.logging.Logger
@@ -168,7 +183,7 @@ def run_validate(log: logger.logging.Logger
     catalog: dict[str, dict[str, list[Path]]]
     cfg: dict[str, Any]
     catalog, cfg = mk_catalog(log=log)
-    validate_file_parallel(catalog, log=log, cfg=cfg, check_percentage=1)
+    validate_file_parallel(catalog, log=log, cfg=cfg, check_percentage=0.05)
 
     return catalog
 
