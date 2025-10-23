@@ -142,6 +142,24 @@ def _get_files_to_checks(catalog_files: dict[str, dict[str, list[Path]]],
     return all_files
 
 
+def _log_stats(results: list[CheckStats],
+               log: logger.logging.Logger,
+               ) -> None:
+    """log the info of the missing values"""
+    passed: int = sum(1 for s in results if s.success is True)
+    instances: int = sum((i.df_len or 0) for i in results)
+    nan_list: list[pd.Series] = \
+        [i.nan_couns for i in results if i.nan_couns is not None]
+    total_missed_df = pd.DataFrame(nan_list).T
+    total_missed = total_missed_df.sum(axis=1)
+    files_has_missing_value = (total_missed_df != 0).any().sum()
+    log.info(f"Number of files passed validations: '{passed}'")
+    log.info(f"Total number of instances in all the dfs: '{instances}'")
+    log.info(f"Total number of missed values: '{total_missed}'")
+    log.info(f"Percent of missed values: '{total_missed / instances * 100}'")
+    log.info(f"Number of file with missed values: '{files_has_missing_value}'")
+
+
 def validate_file_parallel(
         catalog_files: dict[str, dict[str, list[Path]]],
         log: logger.logging.Logger,
@@ -172,9 +190,7 @@ def validate_file_parallel(
                     log.warning(f"[FAILED] {checked_stats.path.stem}")
                 else:
                     log.warning(f"[FAILED] {checked_stats.path}")
-
-    log.info("Number of files passed validations:\n '"
-             f"{sum(1 for s in results if s.success)}'")
+    _log_stats(results, log)
 
 
 def run_validate(log: logger.logging.Logger
