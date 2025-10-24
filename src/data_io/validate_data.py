@@ -29,8 +29,8 @@ except ImportError:
 @dataclass
 class CheckInput:
     """Inputs for checking the datasets"""
-    processed_path: dict[str, str]
-    drop_nan: bool
+    processed_path: dict[str, str]  # Path for writing cleaned data
+    drop_nan: bool  # if drop nan in data
     expected_columns: list[str] = field(default_factory=list[str])
 
 
