@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Iterator
 from typing import Any
 from dataclasses import dataclass
+from dataclasses import field
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import pandas as pd
 
@@ -26,12 +27,30 @@ except ImportError:
 
 
 @dataclass
+class CheckInput:
+    """Inputs for checking the datasets"""
+    processed_path: dict[str, str]
+    drop_nan: bool
+    expected_columns: list[str] = field(default_factory=list[str])
+
+
+@dataclass
 class CheckStats:
     """Return prameters from check_cvs"""
     success: bool | None = None  # if df
     df_len: int | None = None  # length if df
     nan_couns: pd.Series | None = None  # number of missing values if df
     path: Path | None = None  # Path of the file
+
+
+def string_to_boolean(in_s: str) -> bool:
+    """Converts a string ('True', 'False', case-insensitive)
+    to a boolean."""
+    if in_s.lower() == 'true':
+        return True
+    if in_s.lower() == 'false':
+        return False
+    raise ValueError(f"Cannot convert '{in_s}' to a boolean.")
 
 
 def iterate_files(catalog_files: dict[str, dict[str, list[Path]]]
@@ -46,25 +65,23 @@ def iterate_files(catalog_files: dict[str, dict[str, list[Path]]]
 
 
 def check_cvs(
-        f_path: Path, expected_columns: list[str],
-        write_root: dict[str, str],
-        log: logger.logging.Logger
+        f_path: Path, in_args: CheckInput, log: logger.logging.Logger
         ) -> CheckStats:
     """Open the CSV file and validate its columns"""
     df = pd.read_csv(f_path, sep=',')
     df_len = df.shape[0]
-    if not _check_columns_names(df, expected_columns, f_path.stem, log):
+    if not _check_columns_name(df, in_args.expected_columns, f_path.stem, log):
         return CheckStats(None, None, None, None)
     df.drop_duplicates(inplace=True)
-    df, nan_counts = _check_nans(df, f_path, log)
+    df, nan_counts = _check_nans(df, in_args.drop_nan, f_path, log)
     if df.empty:
         return CheckStats(None, None, None, None)
-    _dump_clean(df, f_path, write_root, log)
+    _dump_clean(df, f_path, in_args.processed_path, log)
     del df
     return CheckStats(True, df_len, nan_counts, None)
 
 
-def _check_columns_names(
+def _check_columns_name(
         df: pd.DataFrame, expected_columns: list[str],
         f_name: str, log: logger.logging.Logger) -> bool:
     """Make sure all the files have the main columns"""
@@ -77,21 +94,27 @@ def _check_columns_names(
 
 
 def _check_nans(df: pd.DataFrame,
+                drop_nan: bool,
                 f_path: Path,
                 log: logger.logging.Logger
                 ) -> tuple[pd.DataFrame, pd.Series]:
     """check weathere there is Nan in data"""
     nan_counts: pd.Series = df.isna().sum()
-    if (nan_counts > 0).any():
+    if (nan_counts > 0).any() and drop_nan:
         log.warning(f"There is Nan in: {f_path}:\n\t{nan_counts}\n"
                     "\tThe rows contains with missing data is droped.")
         df = df.dropna(ignore_index=True)
+    else:
+        log.info("Rows with missing values are kept intact.")
     return df, nan_counts
 
 
 def _dump_clean(
-        df: pd.DataFrame, f_path: Path, write_root: dict[str, str],
-        log: logger.logging.Logger) -> None:
+        df: pd.DataFrame,
+        f_path: Path,
+        write_root: dict[str, str],
+        log: logger.logging.Logger
+        ) -> None:
     """Write the cleaned df into a file"""
 
     write_path = Path(re.sub(list(write_root.keys())[0],
@@ -109,15 +132,16 @@ def _dump_clean(
 
 
 def _worker(f_path: Path,
-            expected_columns: list[str],
-            write_root: dict[str, str],
+            in_args: CheckInput,
             log: logger.logging.Logger
             ) -> CheckStats:
     """Worker: call check_cvs for a single file"""
     checked_stats = CheckStats()
     checked_stats.path = f_path
     try:
-        checked_stats = check_cvs(f_path, expected_columns, write_root, log)
+        checked_stats = check_cvs(f_path,
+                                  in_args,
+                                  log)
         return checked_stats
     except (pd.errors.ParserError, UnicodeDecodeError) as err:
         log.error(f"Error reading '{f_path}': {err}")
@@ -173,14 +197,14 @@ def validate_file_parallel(
     files_to_check: list[Path] = _get_files_to_checks(
         catalog_files, check_percentage, log)
 
-    expected_columns: list[str] = cvs_cfg['columns']
-    cleaned_base_value = cfg['cleaned_base'][0]
+    worker_args = CheckInput(processed_path=cfg['cleaned_base'][0],
+                             drop_nan=string_to_boolean(cfg['drop_nan']),
+                             expected_columns=cvs_cfg['columns'])
 
     results: list[CheckStats] = []
     with ThreadPoolExecutor(max_workers=max_worker) as executer:
         future_to_file = {executer.submit(
-            _worker, f, expected_columns, cleaned_base_value, log):
-            f for f in files_to_check}
+            _worker, f, worker_args, log): f for f in files_to_check}
 
         for future in as_completed(future_to_file):
             checked_stats = future.result()
@@ -199,7 +223,7 @@ def run_validate(log: logger.logging.Logger
     catalog: dict[str, dict[str, list[Path]]]
     cfg: dict[str, Any]
     catalog, cfg = mk_catalog(log=log)
-    validate_file_parallel(catalog, log=log, cfg=cfg, check_percentage=0.05)
+    validate_file_parallel(catalog, log=log, cfg=cfg, check_percentage=1)
 
     return catalog
 
