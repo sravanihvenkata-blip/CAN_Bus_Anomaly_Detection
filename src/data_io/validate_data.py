@@ -46,11 +46,13 @@ class CheckStats:
 def string_to_boolean(in_s: str) -> bool:
     """Converts a string ('True', 'False', case-insensitive)
     to a boolean."""
+    if isinstance(in_s, bool):
+        return in_s
     if in_s.lower() == 'true':
         return True
     if in_s.lower() == 'false':
         return False
-    raise ValueError(f"Cannot convert '{in_s}' to a boolean.")
+    raise ValueError(f"'{in_s}' is not / cannot convert to a boolean.")
 
 
 def iterate_files(catalog_files: dict[str, dict[str, list[Path]]]
@@ -104,8 +106,7 @@ def _check_nans(df: pd.DataFrame,
         log.warning(f"There is Nan in: {f_path}:\n\t{nan_counts}\n"
                     "\tThe rows contains with missing data is droped.")
         df = df.dropna(ignore_index=True)
-    else:
-        log.info("Rows with missing values are kept intact.")
+
     return df, nan_counts
 
 
@@ -180,7 +181,7 @@ def _log_stats(results: list[CheckStats],
     log.info(f"Number of files passed validations: '{passed}'")
     log.info(f"Total number of instances in all the dfs: '{instances}'")
     log.info(f"Total number of missed values: '{total_missed}'")
-    log.info(f"Percent of missed values: '{total_missed / instances * 100}'")
+    log.info(f"Percent of missed values:\n'{total_missed / instances * 100}'")
     log.info(f"Number of file with missed values: '{files_has_missing_value}'")
 
 
