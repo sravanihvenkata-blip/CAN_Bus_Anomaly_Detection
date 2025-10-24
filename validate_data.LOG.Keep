@@ -1,0 +1,39 @@
+2025-10-24 14:46:30
+/home/santiago/Documents/MyScripts/sep25_bds_can-bus-anomaly-detection
+
+INFO: [can_data in can_data.py]
+	- Validation complete. All files are valid.
+
+INFO: [can_data in can_data.py]
+	- Summary of the file catalog:
+		- Main dirs are: ['set_01', 'set_02', 'set_03', 'set_04']
+		- Subdirs are: ['train_01', 'test_01_known_vehicle_known_attack', 'test_02_unknown_vehicle_known_attack', 'test_03_known_vehicle_unknown_attack', 'test_04_unknown_vehicle_unknown_attack']
+		- Total number of files: 236
+
+INFO: [validate_data in validate_data.py]
+	- All files,'236' files, will be checked
+
+INFO: [validate_data in validate_data.py]
+	- Number of files passed validations: '236'
+
+INFO: [validate_data in validate_data.py]
+	- Total number of instances in all the dfs: '193240845'
+
+INFO: [validate_data in validate_data.py]
+	- Total number of missed values: 'timestamp             0
+arbitration_id        0
+data_field        32378
+attack                0
+dtype: int64'
+
+INFO: [validate_data in validate_data.py]
+	- Percent of missed values:
+'timestamp         0.000000
+arbitration_id    0.000000
+data_field        0.016755
+attack            0.000000
+dtype: float64'
+
+INFO: [validate_data in validate_data.py]
+	- Number of file with missed values: '40'
+

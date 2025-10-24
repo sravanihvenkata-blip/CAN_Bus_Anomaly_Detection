@@ -15,3 +15,5 @@ subsets:
   - test_02_unknown_vehicle_known_attack
   - test_03_known_vehicle_unknown_attack
   - test_04_unknown_vehicle_unknown_attack
+
+drop_nan: False
