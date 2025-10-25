@@ -28,30 +28,6 @@ except ImportError:
     from src.utils import logger
 
 
-def get_config(log: logger.logging.Logger) -> dict[str, str | list[str]]:
-    """
-    Load and validate the configuration from the YAML file.
-
-    Returns:
-        Configuration dictionary with validated keys
-
-    Raises:
-        SystemExit: If required keys are missing from config
-    """
-    dir_names: dict[str, Any] = cfg_loader.load_yaml(name="data")
-    required_keys = ["base", "cleaned_base", "sets", "subsets"]
-
-    missing_keys = [key for key in required_keys if dir_names.get(key) is None]
-
-    if missing_keys:
-        missing_str = "', '".join(missing_keys)
-        log.error(
-            f"Error! Missing key(s) '{missing_str}' in the config YAML file")
-        sys.exit(f"Error! Required keys are: {', '.join(required_keys)}")
-
-    return dir_names
-
-
 def locate_subdirectory_files(dir_names: dict[str, str | list[str]]
                               ) -> dict[str, dict[str, Path]]:
     """
@@ -186,7 +162,9 @@ def mk_catalog(log: logger.logging.Logger
                ) -> tuple[dict[str, dict[str, list[Path]]],
                           dict[str, str | list[str]]]:
     """build and return a catalog of files"""
-    cfg: dict[str, str | list[str]] = get_config(log)
+    required_keys = ["base", "cleaned_base", "sets", "subsets", "drop_nan"]
+    cfg: dict[str, str | list[str]] = \
+        cfg_loader.get_config(log, required_keys, f_name='data')
     subdirs_path: dict[str, dict[str, Path]] = locate_subdirectory_files(cfg)
     all_file_catalog: dict[str, dict[str, list[Path]]] = \
         build_catalog(subdirs_path)
