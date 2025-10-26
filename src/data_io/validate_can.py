@@ -4,7 +4,6 @@ from all the csv files
 """
 
 import sys
-import re
 import random
 from pathlib import Path
 from typing import Iterator
@@ -116,20 +115,52 @@ def _dump_clean(
         write_root: dict[str, str],
         log: logger.logging.Logger
         ) -> None:
-    """Write the cleaned df into a file"""
+    """Write the cleaned df into a parquet file with gzip compression"""
 
-    write_path = Path(re.sub(list(write_root.keys())[0],
-                             list(write_root.values())[0],
-                             str(f_path)))
     try:
+        # Convert path from raw to processed location
+        raw_path = list(write_root.keys())[0]
+        processed_path = list(write_root.values())[0]
+
+        new_path_str = str(f_path).replace(raw_path, processed_path)
+        write_path = Path(new_path_str).with_suffix('.parquet.gzip')
+
         write_path.parent.mkdir(parents=True, exist_ok=True)
-    except OSError as e:
-        log.warning(f'Directory creation failed: {e}')
+
+        df.to_parquet(write_path, index=False, compression='gzip')
+        log.debug(f"Successfully wrote parquet file: {write_path}")
+
+    except ImportError as _:
+        log.error("PyArrow not available. Install with: conda install pyarrow")
+        log.info("Falling back to CSV format...")
+        _dump_clean_csv_fallback(df, f_path, write_root, log)
+    except (OSError, ValueError, TypeError, RuntimeError,
+            pd.errors.EmptyDataError) as e:
+        log.error(f"Parquet writing failed: {e}")
+        log.info("Falling back to CSV format...")
+        _dump_clean_csv_fallback(df, f_path, write_root, log)
+
+
+def _dump_clean_csv_fallback(
+        df: pd.DataFrame,
+        f_path: Path,
+        write_root: dict[str, str],
+        log: logger.logging.Logger
+        ) -> None:
+    """Fallback function to write CSV when parquet fails"""
 
     try:
+        raw_path = list(write_root.keys())[0]
+        processed_path = list(write_root.values())[0]
+
+        write_path = Path(str(f_path).replace(raw_path, processed_path))
+        write_path.parent.mkdir(parents=True, exist_ok=True)
+
         df.to_csv(write_path, index=False)
+        log.debug(f"Successfully wrote CSV file: {write_path}")
+
     except (OSError, ValueError, pd.errors.EmptyDataError) as e:
-        log.warning(f'File writing failed: {e}')
+        log.error(f'CSV fallback writing failed: {e}')
 
 
 def _worker(f_path: Path,
