@@ -65,7 +65,8 @@ def _locate_files(base: str,
     return {"files": files, "can-intrusion": can_intrusion}
 
 
-def mk_catalog(log: logger.logging.Logger) -> dict[str, list[Path]]:
+def mk_catalog(log: logger.logging.Logger
+               ) -> tuple[dict[str, list[Path]], dict[str, Any]]:
     """
     Build a catalog of the OTIDS data.
 
@@ -91,11 +92,11 @@ def mk_catalog(log: logger.logging.Logger) -> dict[str, list[Path]]:
     log.info(f"Located {len(catalog['files'])} regular files")
     log.info(f"Located {len(catalog['can-intrusion'])} can-intrusion files")
 
-    return catalog
+    return catalog, cfg
 
 
 if __name__ == '__main__':
     LOG = logger.setup_logger(log_name="OTIDS_data.log")
-    result_catalog = mk_catalog(log=LOG)
+    result_catalog, _ = mk_catalog(log=LOG)
     total_files = sum(len(paths) for paths in result_catalog.values())
     print(f"Catalog created with {total_files} total files")
