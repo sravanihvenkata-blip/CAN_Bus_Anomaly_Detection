@@ -54,4 +54,3 @@ def get_config(log: logger.logging.Logger,
         sys.exit(f"Error! Required keys are: {', '.join(required_keys)}")
 
     return dir_names
-
