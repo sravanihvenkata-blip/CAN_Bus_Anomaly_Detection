@@ -117,12 +117,15 @@ def validate_files(catalog: dict[str, list[Path]],
         _parquet_df(df_i, cfg, f_i, log)
 
 
-def run_validate(log: logger.logging.Logger) -> dict[str, list[Path]]:
+def run_validate(log: logger.logging.Logger,
+                 do_validation: bool = True
+                 ) -> dict[str, list[Path]]:
     """Run validataion"""
     cfg: dict[str, Any]
     catalog: dict[str, list[Path]]
     catalog, cfg = mk_catalog(log=log)
-    validate_files(catalog, cfg, log)
+    if do_validation:
+        validate_files(catalog, cfg, log)
 
     return catalog
 

@@ -250,13 +250,13 @@ def validate_file_parallel(
 
 
 def run_validate(log: logger.logging.Logger,
-                 do_validatation: bool = True
+                 do_validation: bool = True
                  ) -> dict[str, dict[str, list[Path]]]:
     """Run validation"""
     catalog: dict[str, dict[str, list[Path]]]
     cfg: dict[str, Any]
     catalog, cfg = mk_catalog(log=log)
-    if do_validatation:
+    if do_validation:
         validate_file_parallel(catalog, log=log, cfg=cfg, check_percentage=1)
 
     return catalog
