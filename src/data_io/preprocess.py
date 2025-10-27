@@ -65,26 +65,26 @@ def mk_catalog(cfg: dict[str, Any]) -> dict[str, list[Path]]:
 
 def process_otids(files: list[Path], log: logger.logging.Logger) -> None:
     """Preprocessing OTIDS"""
-    data = OTIDSStats()
+    otidsst = OTIDSStats()
     for f_i in files:
         df = pd.read_parquet(f_i)
         path = str(tools.get_short_path(f_i, n_parts=2))
-        data.shape_dict[path] = df.shape
-        data.duplicate_sum[path] = int(df.duplicated().sum())
+        otidsst.shape_dict[path] = df.shape
+        otidsst.duplicate_sum[path] = int(df.duplicated().sum())
         # Time sanity
-        data.time_sanity[path] = df['Timestamp'].is_monotonic_increasing
-        data.time_describe[path] = df["Timestamp"].diff().describe()
-        data.can_id_unique[path] = df['CAN_ID'].nunique()
-    dump_otids_stats(data, log)
+        otidsst.time_sanity[path] = df['Timestamp'].is_monotonic_increasing
+        otidsst.time_describe[path] = df["Timestamp"].diff().describe()
+        otidsst.can_id_unique[path] = df['CAN_ID'].nunique()
+    dump_otids_stats(otidsst, log)
 
 
-def dump_otids_stats(data: OTIDSStats, log: logger.logging.Logger) -> None:
-    """Log the statistics of the OTIDS data"""
-    _log_dump(data.shape_dict, 'OTIDS shape', log)
-    _log_dump(data.duplicate_sum, 'OTIDS duplications', log)
-    _log_dump(data.can_id_unique, 'OTIDS.CAN.ID nunique', log)
-    _log_dump(data.time_sanity, 'OTIDS.Timestamp mono_increases', log)
-    _log_dump(data.time_describe, 'OTIDS.Timestamp difference-describe', log)
+def dump_otids_stats(otidsst: OTIDSStats, log: logger.logging.Logger) -> None:
+    """Log the statistics of the OTIDS otidsst"""
+    _log_dump(otidsst.shape_dict, 'OTIDS shape', log)
+    _log_dump(otidsst.duplicate_sum, 'OTIDS duplications', log)
+    _log_dump(otidsst.can_id_unique, 'OTIDS.CAN.ID nunique', log)
+    _log_dump(otidsst.time_sanity, 'OTIDS.Timestamp mono_increases', log)
+    _log_dump(otidsst.time_describe, 'OTIDS.Timestamp difference-describe', log)
 
 
 def _log_dump(info: dict[str, Any],
