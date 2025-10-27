@@ -8,6 +8,7 @@ from pprint import pformat
 from pathlib import Path
 from typing import Any
 from glob import glob
+from dataclasses import dataclass, field
 import pandas as pd
 
 
@@ -24,6 +25,16 @@ except ImportError:
     from src.utils import config_loader as cfg_loader
     from src.utils import logger
     import src.data_io.tools_preprocess as tools
+
+
+@dataclass
+class OTIDSStats:
+    """Stats and analysis of the data in OTIDS"""
+    shape_dict: dict[str, tuple[int, int]] = field(default_factory=dict)
+    duplicate_sum: dict[str, int] = field(default_factory=dict)
+    can_id_unique: dict[str, int] = field(default_factory=dict)
+    time_sanity: dict[str, Any] = field(default_factory=dict)
+    time_describe: dict[str, pd.Series] = field(default_factory=dict)
 
 
 def mk_catalog(cfg: dict[str, Any]) -> dict[str, list[Path]]:
@@ -54,34 +65,34 @@ def mk_catalog(cfg: dict[str, Any]) -> dict[str, list[Path]]:
 
 def process_otids(files: list[Path], log: logger.logging.Logger) -> None:
     """Preprocessing OTIDS"""
-    shape_dict: dict[str, tuple[int, int]] = {}
-    duplicate_sum: dict[str, int] = {}
-    can_id_unique: dict[str, int] = {}
-    time_sanity: dict[str, Any] = {}
-    time_describe: dict[str, pd.Series] = {}
+    data = OTIDSStats()
     for f_i in files:
         df = pd.read_parquet(f_i)
-        f_path = str(tools.get_short_path(f_i, n_parts=2))
-        shape_dict[f_path] = df.shape
-        duplicate_sum[f_path] = int(df.duplicated().sum())
+        path = str(tools.get_short_path(f_i, n_parts=2))
+        data.shape_dict[path] = df.shape
+        data.duplicate_sum[path] = int(df.duplicated().sum())
         # Time sanity
-        time_sanity[f_path] = df['Timestamp'].is_monotonic_increasing
-        time_describe[f_path] = df["Timestamp"].diff().describe()
-        can_id_unique[f_path] = df['CAN_ID'].nunique()
-        # print(df["DLC"].value_counts().sort_index())
-    _log_dump(shape_dict, 'OTIDS shape', log)
-    _log_dump(duplicate_sum, 'OTIDS duplications', log)
-    _log_dump(can_id_unique, 'OTIDS.CAN.ID nunique', log)
-    _log_dump(time_sanity, 'OTIDS.Timestamp mono_increases', log)
-    _log_dump(time_describe, 'OTIDS.Timestamp difference descriptions', log)
+        data.time_sanity[path] = df['Timestamp'].is_monotonic_increasing
+        data.time_describe[path] = df["Timestamp"].diff().describe()
+        data.can_id_unique[path] = df['CAN_ID'].nunique()
+    dump_otids_stats(data, log)
 
 
-def _log_dump(data: dict[str, Any],
-              dict_typ: str,
+def dump_otids_stats(data: OTIDSStats, log: logger.logging.Logger) -> None:
+    """Log the statistics of the OTIDS data"""
+    _log_dump(data.shape_dict, 'OTIDS shape', log)
+    _log_dump(data.duplicate_sum, 'OTIDS duplications', log)
+    _log_dump(data.can_id_unique, 'OTIDS.CAN.ID nunique', log)
+    _log_dump(data.time_sanity, 'OTIDS.Timestamp mono_increases', log)
+    _log_dump(data.time_describe, 'OTIDS.Timestamp difference-describe', log)
+
+
+def _log_dump(info: dict[str, Any],
+              msg: str,
               log: logger.logging.Logger
               ) -> None:
     """Log dictionaries in a readable format"""
-    log.info(f"{dict_typ}:\n{pformat(data)}")
+    log.info(f"{msg}:\n{pformat(info)}")
 
 
 def run_processed(log: logger.logging.Logger,
