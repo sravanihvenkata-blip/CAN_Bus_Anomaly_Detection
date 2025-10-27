@@ -84,7 +84,7 @@ def dump_otids_stats(otidsst: OTIDSStats, log: logger.logging.Logger) -> None:
     _log_dump(otidsst.duplicate_sum, 'OTIDS duplications', log)
     _log_dump(otidsst.can_id_unique, 'OTIDS.CAN.ID nunique', log)
     _log_dump(otidsst.time_sanity, 'OTIDS.Timestamp mono_increases', log)
-    _log_dump(otidsst.time_describe, 'OTIDS.Timestamp difference-describe', log)
+    _log_dump(otidsst.time_describe, 'OTIDS.Timestamp diff-describe', log)
 
 
 def _log_dump(info: dict[str, Any],
