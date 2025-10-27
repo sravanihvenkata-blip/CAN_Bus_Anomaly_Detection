@@ -4,7 +4,7 @@ statistics and visulisations
 """
 
 import sys
-import json
+from pprint import pformat
 from pathlib import Path
 from typing import Any
 from glob import glob
@@ -55,11 +55,33 @@ def mk_catalog(cfg: dict[str, Any]) -> dict[str, list[Path]]:
 def process_otids(files: list[Path], log: logger.logging.Logger) -> None:
     """Preprocessing OTIDS"""
     shape_dict: dict[str, tuple[int, int]] = {}
+    duplicate_sum: dict[str, int] = {}
+    can_id_unique: dict[str, int] = {}
+    time_sanity: dict[str, Any] = {}
+    time_describe: dict[str, pd.Series] = {}
     for f_i in files:
-        df_i = pd.read_parquet(f_i)
+        df = pd.read_parquet(f_i)
         f_path = str(tools.get_short_path(f_i, n_parts=2))
-        shape_dict[f_path] = df_i.shape
-    log.info(f"Shpes of OTIDS data: {json.dumps(shape_dict, indent=4)}")
+        shape_dict[f_path] = df.shape
+        duplicate_sum[f_path] = int(df.duplicated().sum())
+        # Time sanity
+        time_sanity[f_path] = df['Timestamp'].is_monotonic_increasing
+        time_describe[f_path] = df["Timestamp"].diff().describe()
+        can_id_unique[f_path] = df['CAN_ID'].nunique()
+        # print(df["DLC"].value_counts().sort_index())
+    _log_dump(shape_dict, 'OTIDS shape', log)
+    _log_dump(duplicate_sum, 'OTIDS duplications', log)
+    _log_dump(can_id_unique, 'OTIDS.CAN.ID nunique', log)
+    _log_dump(time_sanity, 'OTIDS.Timestamp mono_increases', log)
+    _log_dump(time_describe, 'OTIDS.Timestamp difference descriptions', log)
+
+
+def _log_dump(data: dict[str, Any],
+              dict_typ: str,
+              log: logger.logging.Logger
+              ) -> None:
+    """Log dictionaries in a readable format"""
+    log.info(f"{dict_typ}:\n{pformat(data)}")
 
 
 def run_processed(log: logger.logging.Logger,
