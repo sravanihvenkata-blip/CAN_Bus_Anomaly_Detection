@@ -30,6 +30,8 @@ except ImportError:
 @dataclass
 class OTIDSStats:
     """Stats and analysis of the data in OTIDS"""
+    head5_dict: dict[str, pd.DataFrame] = \
+        field(default_factory=dict)
     shape_dict: dict[str, tuple[int, int]] = field(default_factory=dict)
     duplicate_sum: dict[str, int] = field(default_factory=dict)
     can_id_unique: dict[str, int] = field(default_factory=dict)
@@ -43,6 +45,7 @@ def process_otids(files: list[Path], log: logger.logging.Logger) -> None:
     for f_i in files:
         df = pd.read_parquet(f_i)
         path = str(tools.get_short_path(f_i, n_parts=2))
+        otidsst.head5_dict[path] = df.head(5)
         otidsst.shape_dict[path] = df.shape
         otidsst.duplicate_sum[path] = int(df.duplicated().sum())
         # Time sanity
@@ -55,6 +58,7 @@ def process_otids(files: list[Path], log: logger.logging.Logger) -> None:
 
 def dump_otids_stats(otidsst: OTIDSStats, log: logger.logging.Logger) -> None:
     """Log the statistics of the OTIDS otidsst"""
+    tools.log_dump(otidsst.head5_dict, 'OTIDS head5', log)
     tools.log_dump(otidsst.shape_dict, 'OTIDS shape', log)
     tools.log_dump(otidsst.duplicate_sum, 'OTIDS duplications', log)
     tools.log_dump(otidsst.can_id_unique, 'OTIDS.CAN.ID nunique', log)
