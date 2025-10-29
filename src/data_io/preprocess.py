@@ -5,11 +5,8 @@ statistics and visulisations
 
 import sys
 from pathlib import Path
-from typing import Any
-from dataclasses import dataclass, field
+
 import pandas as pd
-import seaborn as sns
-import matplotlib.pyplot as plt
 
 
 try:
@@ -18,30 +15,22 @@ try:
     from .validate_otids import run_validate as otids
     from ..utils import logger
     from . import tools_preprocess as tools
+    from . import schemas
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.data_io.validate_can import run_validate as can
     from src.data_io.validate_otids import run_validate as otids
     from src.utils import config_loader as cfg_loader
     from src.utils import logger
+    from src.data_io import schemas
     import src.data_io.tools_preprocess as tools
 
 
-@dataclass
-class OTIDSStats:
-    """Stats and analysis of the data in OTIDS"""
-    head5_dict: dict[str, pd.DataFrame] = \
-        field(default_factory=dict)
-    shape_dict: dict[str, tuple[int, int]] = field(default_factory=dict)
-    duplicate_sum: dict[str, int] = field(default_factory=dict)
-    can_id_unique: dict[str, int] = field(default_factory=dict)
-    time_sanity: dict[str, Any] = field(default_factory=dict)
-    time_describe: dict[str, pd.Series] = field(default_factory=dict)
-
-
-def process_otids(files: list[Path], log: logger.logging.Logger) -> None:
+def process_otids(
+        files: list[Path], log: logger.logging.Logger) -> list[pd.DataFrame]:
     """Preprocessing OTIDS"""
-    otidsst = OTIDSStats()
+    otidsst = schemas.OTIDSStats()
+    df_list: list[pd.DataFrame] = []
     for f_i in files:
         df = pd.read_parquet(f_i)
         path = str(tools.get_short_path(f_i, n_parts=2))
@@ -52,18 +41,10 @@ def process_otids(files: list[Path], log: logger.logging.Logger) -> None:
         otidsst.time_sanity[path] = df['Timestamp'].is_monotonic_increasing
         otidsst.time_describe[path] = df["Timestamp"].diff().describe()
         otidsst.can_id_unique[path] = df['CAN_ID'].nunique()
+        df_list.append(df)
         del df
-    dump_otids_stats(otidsst, log)
-
-
-def dump_otids_stats(otidsst: OTIDSStats, log: logger.logging.Logger) -> None:
-    """Log the statistics of the OTIDS otidsst"""
-    tools.log_dump(otidsst.head5_dict, 'OTIDS head5', log)
-    tools.log_dump(otidsst.shape_dict, 'OTIDS shape', log)
-    tools.log_dump(otidsst.duplicate_sum, 'OTIDS duplications', log)
-    tools.log_dump(otidsst.can_id_unique, 'OTIDS.CAN.ID nunique', log)
-    tools.log_dump(otidsst.time_sanity, 'OTIDS.Timestamp mono_increases', log)
-    tools.log_dump(otidsst.time_describe, 'OTIDS.Timestamp diff-describe', log)
+    tools.dump_otids_stats(otidsst, log)
+    return df_list
 
 
 def run_processed(log: logger.logging.Logger,
@@ -77,7 +58,7 @@ def run_processed(log: logger.logging.Logger,
         ["base", "subsets", "data_format", "figure_path", "fig_format"]
     cfg = cfg_loader.get_config(log, required_keys, "preprocessing")
     catalog: dict[str, list[Path]] = tools.mk_catalog(cfg)
-    process_otids(catalog["OTIDS"], log)
+    df_list: list[pd.DataFrame] = process_otids(catalog["OTIDS"], log)
 
 
 if __name__ == '__main__':
