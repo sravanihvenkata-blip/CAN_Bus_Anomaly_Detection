@@ -8,6 +8,8 @@ from pathlib import Path
 from typing import Any
 from dataclasses import dataclass, field
 import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
 
 
 try:
@@ -47,6 +49,7 @@ def process_otids(files: list[Path], log: logger.logging.Logger) -> None:
         otidsst.time_sanity[path] = df['Timestamp'].is_monotonic_increasing
         otidsst.time_describe[path] = df["Timestamp"].diff().describe()
         otidsst.can_id_unique[path] = df['CAN_ID'].nunique()
+        del df
     dump_otids_stats(otidsst, log)
 
 
