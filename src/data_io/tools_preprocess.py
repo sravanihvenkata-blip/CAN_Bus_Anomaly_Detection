@@ -10,9 +10,11 @@ import numpy as np
 
 try:
     from ..utils import logger
+    from . import schemas
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.utils import logger
+    from src.data_io import schemas
 
 
 def mk_catalog(cfg: dict[str, Any]) -> dict[str, list[Path]]:
@@ -103,3 +105,14 @@ def log_dump(info: dict[str, Any],
              ) -> None:
     """Log dictionaries in a readable format"""
     log.info(f"{msg}:\n{pformat(info)}")
+
+
+def dump_otids_stats(otidsst: schemas.OTIDSStats,
+                     log: logger.logging.Logger) -> None:
+    """Log the statistics of the OTIDS otidsst"""
+    log_dump(otidsst.head5_dict, 'OTIDS head5', log)
+    log_dump(otidsst.shape_dict, 'OTIDS shape', log)
+    log_dump(otidsst.duplicate_sum, 'OTIDS duplications', log)
+    log_dump(otidsst.can_id_unique, 'OTIDS.CAN.ID nunique', log)
+    log_dump(otidsst.time_sanity, 'OTIDS.Timestamp mono_increases', log)
+    log_dump(otidsst.time_describe, 'OTIDS.Timestamp diff-describe', log)
