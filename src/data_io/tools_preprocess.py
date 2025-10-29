@@ -5,6 +5,8 @@ from pathlib import Path
 from glob import glob
 from typing import Any
 from pprint import pformat
+import matplotlib.pyplot as plt
+import numpy as np
 
 try:
     from ..utils import logger
@@ -55,6 +57,44 @@ def get_short_path(file_path: Path, n_parts: int = 3) -> Path:
         # Returns: data/processed/OTIDS/file.txt
     """
     return Path(*file_path.parts[-n_parts:])
+
+
+def create_subplots(
+        n_plots: int, figsize: tuple[int, int] = (15, 10)) -> tuple[Any, Any]:
+    """
+    Create a simple figure with n subplots.
+    Args:
+        n_plots: Number of subplots needed
+        figsize: Figure size (width, height)
+
+    Returns:
+        Tuple of (figure, axes)
+    """
+    # Calculate rows and columns
+    if n_plots <= 2:
+        rows, cols = 1, n_plots
+    elif n_plots <= 4:
+        rows, cols = 2, 2
+    elif n_plots <= 6:
+        rows, cols = 2, 3
+    else:
+        cols = int(np.ceil(np.sqrt(n_plots)))
+        rows = int(np.ceil(n_plots / cols))
+
+    fig, axes = plt.subplots(rows, cols, figsize=figsize)
+
+    if isinstance(axes, np.ndarray):
+        axes = list(axes.ravel())
+    else:
+        axes = [axes]
+
+    total_subplots = rows * cols
+    if n_plots < total_subplots:
+        for i in range(n_plots, total_subplots):
+            if i < len(axes):
+                axes[i].axis('off')
+
+    return fig, axes
 
 
 def log_dump(info: dict[str, Any],
