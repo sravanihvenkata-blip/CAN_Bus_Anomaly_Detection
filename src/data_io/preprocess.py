@@ -49,8 +49,8 @@ def process_otids(
 
 
 def process_merge_otids(df_list: list[pd.DataFrame], cfg: dict[str, Any],
-                     log: logger.logging.Logger
-                     ) -> pd.DataFrame:
+                        log: logger.logging.Logger
+                        ) -> pd.DataFrame:
     """log the info of the concatenated df """
     df_all = pd.concat(df_list, ignore_index=True)
     label_counts = df_all["label"].value_counts().sort_index()
