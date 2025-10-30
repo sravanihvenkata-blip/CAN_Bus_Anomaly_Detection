@@ -48,7 +48,7 @@ def process_otids(
     return df_list
 
 
-def process_merge_df(df_list: list[pd.DataFrame], cfg: dict[str, Any],
+def process_merge_otids(df_list: list[pd.DataFrame], cfg: dict[str, Any],
                      log: logger.logging.Logger
                      ) -> pd.DataFrame:
     """log the info of the concatenated df """
@@ -75,7 +75,7 @@ def run_processed(log: logger.logging.Logger,
     catalog: dict[str, list[Path]] = tools.mk_catalog(cfg)
     if do_otids:
         df_list: list[pd.DataFrame] = process_otids(catalog["OTIDS"], log)
-        process_merge_df(df_list, cfg, log)
+        process_merge_otids(df_list, cfg, log)
     if do_can:
         pass
 
