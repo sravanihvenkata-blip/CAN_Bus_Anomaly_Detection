@@ -5,7 +5,7 @@ statistics and visulisations
 
 import sys
 from pathlib import Path
-
+from typing import Any
 import pandas as pd
 
 
@@ -47,6 +47,18 @@ def process_otids(
     return df_list
 
 
+def process_merge_df(df_list: list[pd.DataFrame], cfg: dict[str, Any],
+                     log: logger.logging.Logger
+                     ) -> pd.DataFrame:
+    """log the info of the concatenated df """
+    df_all = pd.concat(df_list, ignore_index=True)
+    label_counts = df_all["label"].value_counts().sort_index()
+    label_props = df_all["label"].value_counts(normalize=True).sort_index()
+    log.info(f"OTIDS label proportions:\n{label_props}")
+    tools.visualize_label_distribution(label_counts, cfg, log)
+    return df_all
+
+
 def run_processed(log: logger.logging.Logger,
                   do_validations: bool = False
                   ) -> None:
@@ -59,6 +71,7 @@ def run_processed(log: logger.logging.Logger,
     cfg = cfg_loader.get_config(log, required_keys, "preprocessing")
     catalog: dict[str, list[Path]] = tools.mk_catalog(cfg)
     df_list: list[pd.DataFrame] = process_otids(catalog["OTIDS"], log)
+    process_merge_df(df_list, cfg, log)
 
 
 if __name__ == '__main__':
