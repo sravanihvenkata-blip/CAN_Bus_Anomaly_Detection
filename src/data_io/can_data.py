@@ -17,7 +17,6 @@ The module follows a pipeline pattern:
 
 import sys
 from pathlib import Path
-from typing import Any
 
 try:
     from ..utils import config_loader as cfg_loader
