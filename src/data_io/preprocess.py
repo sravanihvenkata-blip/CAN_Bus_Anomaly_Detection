@@ -29,6 +29,7 @@ except ImportError:
 def process_otids(
         files: list[Path], log: logger.logging.Logger) -> list[pd.DataFrame]:
     """Preprocessing OTIDS"""
+    log.info(f"{"OTIDS data":-^80}")
     otidsst = schemas.OTIDSStats()
     df_list: list[pd.DataFrame] = []
     for f_i in files:
@@ -60,7 +61,9 @@ def process_merge_df(df_list: list[pd.DataFrame], cfg: dict[str, Any],
 
 
 def run_processed(log: logger.logging.Logger,
-                  do_validations: bool = False
+                  do_validations: bool = False,
+                  do_otids: bool = True,
+                  do_can: bool = True
                   ) -> None:
     """Run all the processing"""
     if do_validations:
@@ -70,9 +73,14 @@ def run_processed(log: logger.logging.Logger,
         ["base", "subsets", "data_format", "figure_path", "fig_format"]
     cfg = cfg_loader.get_config(log, required_keys, "preprocessing")
     catalog: dict[str, list[Path]] = tools.mk_catalog(cfg)
-    df_list: list[pd.DataFrame] = process_otids(catalog["OTIDS"], log)
-    process_merge_df(df_list, cfg, log)
+    if do_otids:
+        df_list: list[pd.DataFrame] = process_otids(catalog["OTIDS"], log)
+        process_merge_df(df_list, cfg, log)
+    if do_can:
+        pass
 
 
 if __name__ == '__main__':
-    run_processed(log=logger.setup_logger('preprocess.log'))
+    run_processed(log=logger.setup_logger('preprocess.log'),
+                  do_otids=False,
+                  do_can=True)
