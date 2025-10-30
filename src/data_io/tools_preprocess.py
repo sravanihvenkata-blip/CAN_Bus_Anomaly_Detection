@@ -5,8 +5,10 @@ from pathlib import Path
 from glob import glob
 from typing import Any
 from pprint import pformat
+import seaborn as sns
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 
 try:
     from ..utils import logger
@@ -116,3 +118,38 @@ def dump_otids_stats(otidsst: schemas.OTIDSStats,
     log_dump(otidsst.can_id_unique, 'OTIDS.CAN.ID nunique', log)
     log_dump(otidsst.time_sanity, 'OTIDS.Timestamp mono_increases', log)
     log_dump(otidsst.time_describe, 'OTIDS.Timestamp diff-describe', log)
+
+
+def visualize_label_distribution(
+        label_counts: pd.Series, cfg: dict[str, Any],
+        log: logger.logging.Logger) -> None:
+    """plot attack count"""
+    log.info(f"OTIDS label counts:\n{label_counts}")
+
+    base_dir: Path = Path(__file__).resolve().parents[2]
+    fig_dir: Path = base_dir / Path(cfg['figure_path'])
+    if not fig_dir.exists():
+        log.info(f"Creating figure directory: {fig_dir}")
+        fig_dir.mkdir(parents=True, exist_ok=True)
+    pname: Path = fig_dir / f"otids_frame_count.{cfg['fig_format']}"
+    fig, ax = plt.subplots(figsize=(9, 6))
+
+    sns.set_theme(style="whitegrid")
+    sns.barplot(x=label_counts.index,
+                y=label_counts.values,
+                hue=label_counts.index,
+                ax=ax)
+    ax.set_title("Frame Count per Label")
+    ax.set_yscale('log')
+    ax.set_ylabel("Number of Frames (Log Scale)")
+    ax.set_xlabel("Label")
+    fig.tight_layout()
+    save_fig(fig, pname)
+
+
+def save_fig(fig: "plt.Figure",
+             pname: str | Path) -> None:
+    """save figure to the path"""
+    plt.tight_layout()
+    fig.savefig(pname)
+    plt.close(fig)
