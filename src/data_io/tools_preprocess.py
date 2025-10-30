@@ -7,6 +7,7 @@ from typing import Any
 from pprint import pformat
 import seaborn as sns
 import matplotlib.pyplot as plt
+import matplotlib.figure as pltfig
 import numpy as np
 import pandas as pd
 
@@ -147,7 +148,7 @@ def visualize_label_distribution(
     save_fig(fig, pname)
 
 
-def save_fig(fig: "plt.Figure",
+def save_fig(fig: pltfig.Figure,
              pname: str | Path) -> None:
     """save figure to the path"""
     plt.tight_layout()
