@@ -1,0 +1,10 @@
+base: "data/processed"
+
+subsets:
+  - can-train-and-test
+  - OTIDS
+
+data_format: gzip
+
+figure_path: "reports/figures/preprocessing"
+fig_format: jpeg
