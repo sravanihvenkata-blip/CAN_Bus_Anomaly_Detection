@@ -37,8 +37,10 @@ class FileLevelAnalysis:
                            df: pd.DataFrame
                            ) -> None:
         """do statistics and plots"""
-        self.log.info(self.presence_matrix(df))
+        self.log.info(f"Presence table:\n\t{self.presence_matrix(df)}")
         self.plot_set_category_balance(df)
+        self.log.info("Contingency table: \n"
+                      f"\t{self.summarize_experimental_balance(df)}")
 
     @staticmethod
     def presence_matrix(df: pd.DataFrame) -> pd.DataFrame:
@@ -92,3 +94,31 @@ class FileLevelAnalysis:
         pname: Path = fig_dir / f"file_dist.{self.fig_extension}"
         fig.savefig(pname)
         self.log.info("File distribution plot displayed/saved.")
+
+    def summarize_experimental_balance(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Calculates a cross-tabulation of 'vehicle' and
+        'attack_type' for test files to quantify the balance
+        of the four experimental conditions.
+        """
+        self.log.info(
+            "Calculating experimental condition balance matrix for test files."
+            )
+
+        df_test_files = \
+            df[df['vehicle'].notna() & df['attack_type'].notna()].copy()
+
+        if df_test_files.empty:
+            self.log.warning(
+                "No test files found for experimental balance summary.")
+            return pd.DataFrame()
+
+        balance_matrix = pd.crosstab(
+            df_test_files['vehicle'],
+            df_test_files['attack_type'],
+            margins=True,
+            margins_name='Total'
+        )
+
+        self.log.info("Experimental Balance Matrix calculated.")
+        return balance_matrix
