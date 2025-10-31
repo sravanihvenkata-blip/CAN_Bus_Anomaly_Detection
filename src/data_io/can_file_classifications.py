@@ -5,6 +5,7 @@ Module for classifications a list of files based on:
 
 import sys
 from pathlib import Path
+from typing import Any
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.decomposition import TruncatedSVD
 from sklearn.cluster import KMeans
@@ -55,7 +56,7 @@ class TFIDFClassication:
         meta_msg: str = ''
         for c in sorted(meta_df["cluster"].unique()):
             meta_msg += f"\nCluster {c}:"
-            meta_msg +=  str(meta_df.loc[meta_df["cluster"] == c, "path"])
+            meta_msg += str(meta_df.loc[meta_df["cluster"] == c, "path"])
         self.log.info(meta_msg)
         return meta_df
 
@@ -144,3 +145,67 @@ class TFIDFClassication:
             name_tokens
 
         return str(reconstructed)
+
+
+def classify_from_path(paths: list[Path]) -> pd.DataFrame:
+    """
+    Classify the files manually based on the names of dirs
+    the dirs are catagorized as:
+    tree -d data/processed/can-train-and-test/
+        data/processed/can-train-and-test/
+        ├── set_01
+        │   ├── test_01_known_vehicle_known_attack
+        │   ├── test_02_unknown_vehicle_known_attack
+        │   ├── test_03_known_vehicle_unknown_attack
+        │   ├── test_04_unknown_vehicle_unknown_attack
+        │   └── train_01
+        ├── set_02
+        │   ├── test_01_known_vehicle_known_attack
+        │   ├── test_02_unknown_vehicle_known_attack
+        │   ├── test_03_known_vehicle_unknown_attack
+        │   ├── test_04_unknown_vehicle_unknown_attack
+        │   └── train_01
+        ├── set_03
+        │   ├── test_01_known_vehicle_known_attack
+        │   ├── test_02_unknown_vehicle_known_attack
+        │   ├── test_03_known_vehicle_unknown_attack
+        │   ├── test_04_unknown_vehicle_unknown_attack
+        │   └── train_01
+        └── set_04
+            ├── test_01_known_vehicle_known_attack
+            ├── test_02_unknown_vehicle_known_attack
+            ├── test_03_known_vehicle_unknown_attack
+            ├── test_04_unknown_vehicle_unknown_attack
+            └── train_01
+
+        25 directories
+    """
+    records: list[dict[str, Any]] = []
+
+    for p in paths:
+        parts = p.parts
+        set_name = next((x for x in parts if x.startswith("set_")), None)
+        test_name = \
+            next((x for x in parts if x.startswith(("test_", "train_"))), None)
+
+        if test_name and test_name.startswith("test_"):
+            tokens = test_name.split("_")
+
+            test_num = tokens[1]
+            vehicle = tokens[2]
+            attack = tokens[3]
+            type_ = "_".join(tokens[2:])
+        else:
+            test_num, vehicle, attack, type_ = \
+                "train", None, None, "attack_free"
+
+        records.append({
+            "path": str(p),
+            "set": set_name,
+            "test_type": test_num,
+            "vehicle": vehicle,
+            "attack_type": attack,
+            "category": type_
+        })
+
+    return pd.DataFrame(records)
