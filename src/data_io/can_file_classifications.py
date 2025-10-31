@@ -200,7 +200,7 @@ def classify_from_path(paths: list[Path]) -> pd.DataFrame:
                 "train", None, None, "attack_free"
 
         records.append({
-            "path": str(p),
+            "path": p,
             "set": set_name,
             "test_type": test_num,
             "vehicle": vehicle,
