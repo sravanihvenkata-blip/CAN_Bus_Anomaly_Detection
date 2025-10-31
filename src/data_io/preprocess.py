@@ -16,6 +16,7 @@ try:
     from ..utils import logger
     from . import tools_preprocess as tools
     from . import schemas
+    from .can_file_classifications import TFIDFClassication as tfidc
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.data_io.validate_can import run_validate as can
@@ -24,6 +25,7 @@ except ImportError:
     from src.utils import logger
     from src.data_io import schemas
     import src.data_io.tools_preprocess as tools
+    from src.data_io.can_file_classifications import TFIDFClassication as tfidc
 
 
 def process_otids(
@@ -60,6 +62,12 @@ def process_merge_otids(df_list: list[pd.DataFrame], cfg: dict[str, Any],
     return df_all
 
 
+def process_can(files, log: logger.logging.Logger) -> None:
+    """Preprocessing can data for unsupervised part"""
+    vec_files = tfidc(log)
+    vec_files.vectorize(path_files=files)
+
+
 def run_processed(log: logger.logging.Logger,
                   do_validations: bool = False,
                   do_otids: bool = True,
@@ -77,7 +85,7 @@ def run_processed(log: logger.logging.Logger,
         df_list: list[pd.DataFrame] = process_otids(catalog["OTIDS"], log)
         process_merge_otids(df_list, cfg, log)
     if do_can:
-        pass
+        process_can(catalog["can-train-and-test"], log)
 
 
 if __name__ == '__main__':
