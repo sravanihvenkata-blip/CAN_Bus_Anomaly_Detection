@@ -18,6 +18,7 @@ try:
     from . import schemas
     from .can_file_classifications import TFIDFClassication as tfidc
     from .can_file_classifications import classify_from_path
+    from .eda_can_data import FileLevelAnalysis
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.data_io.validate_can import run_validate as can
@@ -28,6 +29,7 @@ except ImportError:
     import src.data_io.tools_preprocess as tools
     from src.data_io.can_file_classifications import TFIDFClassication as tfidc
     from src.data_io.can_file_classifications import classify_from_path
+    from src.data_io.eda_can_data import FileLevelAnalysis
 
 
 def process_otids(
@@ -64,7 +66,7 @@ def process_merge_otids(df_list: list[pd.DataFrame], cfg: dict[str, Any],
     return df_all
 
 
-def process_can(files: list[Path],
+def process_can(files: list[Path], cfg: dict[str, Any],
                 log: logger.logging.Logger, do_classify: bool = False
                 ) -> None:
     """Preprocessing can data for unsupervised part"""
@@ -73,6 +75,10 @@ def process_can(files: list[Path],
         vec_files.vectorize(path_files=files)
     else:
         file_df: pd.DataFrame = classify_from_path(paths=files)
+        file_check = FileLevelAnalysis(fig_path=cfg["figure_path"],
+                                       fig_extension=cfg["fig_format"],
+                                       log=log)
+        file_check.analyze_file_level(file_df)
 
 
 def run_processed(log: logger.logging.Logger,
@@ -92,7 +98,7 @@ def run_processed(log: logger.logging.Logger,
         df_list: list[pd.DataFrame] = process_otids(catalog["OTIDS"], log)
         process_merge_otids(df_list, cfg, log)
     if do_can:
-        process_can(catalog["can-train-and-test"], log)
+        process_can(catalog["can-train-and-test"], cfg, log)
 
 
 if __name__ == '__main__':
