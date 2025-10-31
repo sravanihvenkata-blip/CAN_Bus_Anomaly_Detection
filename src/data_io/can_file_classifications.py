@@ -29,7 +29,7 @@ class TFIDFClassication:
                  ) -> None:
         self.log = log
 
-    def vectorize(self, path_files: list[Path]) -> None:
+    def vectorize(self, path_files: list[Path]) -> pd.DataFrame:
         """Initiate the vectorizations of the data"""
         files = [self.tokenize_path(item) for item in path_files]
 
@@ -52,9 +52,12 @@ class TFIDFClassication:
                                "cluster": labels
                                })
         meta_df['path'] = meta_df['path'].apply(self.detokenize_path)
+        meta_msg: str = ''
         for c in sorted(meta_df["cluster"].unique()):
-            print(f"\nCluster {c}:")
-            print(meta_df.loc[meta_df["cluster"] == c, "path"])
+            meta_msg += f"\nCluster {c}:"
+            meta_msg +=  str(meta_df.loc[meta_df["cluster"] == c, "path"])
+        self.log.info(meta_msg)
+        return meta_df
 
     def _get_best_k(self, x_reduced: np.ndarray) -> int:
         """

@@ -62,10 +62,12 @@ def process_merge_otids(df_list: list[pd.DataFrame], cfg: dict[str, Any],
     return df_all
 
 
-def process_can(files, log: logger.logging.Logger) -> None:
+def process_can(files, log: logger.logging.Logger, do_classify: bool = False
+                ) -> None:
     """Preprocessing can data for unsupervised part"""
-    vec_files = tfidc(log)
-    vec_files.vectorize(path_files=files)
+    if do_classify:
+        vec_files = tfidc(log)
+        vec_files.vectorize(path_files=files)
 
 
 def run_processed(log: logger.logging.Logger,
