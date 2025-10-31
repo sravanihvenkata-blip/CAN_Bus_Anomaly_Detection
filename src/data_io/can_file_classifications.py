@@ -5,7 +5,7 @@ Module for classifications a list of files based on:
 
 import sys
 from pathlib import Path
-from sklearn.feature_extraction.text import TfidfVectorizer 
+from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.decomposition import TruncatedSVD
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
@@ -50,7 +50,7 @@ class TFIDFClassication:
         meta_df = pd.DataFrame({
                                "path": files,
                                "cluster": labels
-                                })
+                               })
         meta_df['path'] = meta_df['path'].apply(self.detokenize_path)
         for c in sorted(meta_df["cluster"].unique()):
             print(f"\nCluster {c}:")
@@ -64,10 +64,11 @@ class TFIDFClassication:
         It ranges roughly from -1 to +1:
             > 0.5 → strong, well-separated clusters
             0.25–0.5 → moderately meaningful structure
-            < 0.2 → weak or overlapping clusters 
-        
+            < 0.2 → weak or overlapping clusters
+
         Returns:
-            int: Optimal number of clusters with highest silhouette score
+            int: Optimal number of clusters with highest
+            silhouette score
         """
         scores: dict[int, float] = \
             self._calculate_silhouette_scores(x_reduced)
@@ -136,7 +137,7 @@ class TFIDFClassication:
         base_dir = Path(__file__).resolve().parents[2]
 
         reconstructed = base_dir /\
-              "data/processed/can-train-and-test" / Path(*dir_parts) /\
-              name_tokens
+            "data/processed/can-train-and-test" / Path(*dir_parts) /\
+            name_tokens
 
         return str(reconstructed)
