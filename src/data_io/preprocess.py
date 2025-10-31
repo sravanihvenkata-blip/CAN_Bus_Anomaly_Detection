@@ -17,6 +17,7 @@ try:
     from . import tools_preprocess as tools
     from . import schemas
     from .can_file_classifications import TFIDFClassication as tfidc
+    from .can_file_classifications import classify_from_path
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.data_io.validate_can import run_validate as can
@@ -26,6 +27,7 @@ except ImportError:
     from src.data_io import schemas
     import src.data_io.tools_preprocess as tools
     from src.data_io.can_file_classifications import TFIDFClassication as tfidc
+    from src.data_io.can_file_classifications import classify_from_path
 
 
 def process_otids(
@@ -62,12 +64,15 @@ def process_merge_otids(df_list: list[pd.DataFrame], cfg: dict[str, Any],
     return df_all
 
 
-def process_can(files, log: logger.logging.Logger, do_classify: bool = False
+def process_can(files: list[Path],
+                log: logger.logging.Logger, do_classify: bool = False
                 ) -> None:
     """Preprocessing can data for unsupervised part"""
     if do_classify:
         vec_files = tfidc(log)
         vec_files.vectorize(path_files=files)
+    else:
+        file_df: pd.DataFrame = classify_from_path(paths=files)
 
 
 def run_processed(log: logger.logging.Logger,
