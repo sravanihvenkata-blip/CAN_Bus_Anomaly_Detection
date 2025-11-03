@@ -5,7 +5,11 @@ across CAN datasets.
 
 import sys
 from pathlib import Path
+from typing import Any
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import pandas as pd
+import numpy as np
+from scipy.stats import entropy
 
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
@@ -122,3 +126,152 @@ class FileLevelAnalysis:
 
         self.log.info("Experimental Balance Matrix calculated.")
         return balance_matrix
+
+
+class CanStats:
+    """
+    Extracting statistical and temporal features that
+    describe CAN traffic.
+    """
+
+    def __init__(self,
+                 log: logger.logging.Logger) -> None:
+        self.log = log
+
+    def mini_preprocessing(self,
+                           file_df: pd.DataFrame
+                           ) -> pd.DataFrame | None:
+        """
+        Computing some statistical data from the files
+        """
+
+        summarized_df: pd.DataFrame | None = self.summarize_can_file(file_df)
+        if summarized_df is None:
+            return None
+        df: pd.DataFrame = \
+            self._combine_df(file_df, summarized_df, key_column='path')
+
+        return df
+
+    def summarize_can_file(self,
+                           file_df: pd.DataFrame,
+                           max_workers: int = 4
+                           ) -> pd.DataFrame | None:
+        """
+        Do some computations in parallel
+
+        Args:
+            file_df: DataFrame containing file paths
+            max_workers: Maximum number of parallel workers (default: 4)
+        """
+        paths = file_df['path'].tolist()
+
+        if not paths:
+            self.log.warning("No file paths provided")
+            return None
+
+        stats: list[dict[str, Any]] = []
+
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+
+            future_to_path = {
+                executor.submit(self._process_single_file, path): path
+                for path in paths
+            }
+
+            for future in as_completed(future_to_path):
+                path = future_to_path[future]
+                exc = future.exception()
+                if exc is not None:
+                    self.log.error(f"File {path} generated: {exc}")
+                    continue
+                result = future.result()
+
+                if result is not None:
+                    stats.append(result)
+                else:
+                    self.log.warning(f"Empty result for file: {path}")
+
+        if not stats:
+            self.log.warning("No valid statistics computed from any files")
+            return None
+
+        self.log.info(f"Successfull on {len(stats)}/{len(paths)} files")
+        return pd.DataFrame(stats)
+
+    def _process_single_file(self, path: Path) -> dict[str, Any] | None:
+        """
+        Process a single CAN file and extract statistics
+
+        Args:
+            path: Path to the parquet file
+
+        Returns:
+            Dictionary with file statistics or None if file
+            is empty/invalid
+        """
+        try:
+            df_i = pd.read_parquet(path)
+
+            if df_i.empty:
+                self.log.warning(f"Empty DataFrame for file: {path}")
+                return None
+
+            l_df = len(df_i)
+            delta_t: pd.Series = df_i['timestamp'].diff().dropna()
+            total_time = df_i['timestamp'].iloc[-1] - df_i['timestamp'].iloc[0]
+
+            result = {
+                "path": path,
+                "n_frames": l_df,
+                "msg_rate": l_df / total_time if total_time > 0 else np.nan,
+                "mean_dt": delta_t.mean(),
+                "std_dt": delta_t.std(),
+                "unique_ids": df_i["arbitration_id"].nunique(),
+                # "mean_dlc": df_i["DLC"].mean(),
+                "payload_entropy": self._compute_entropy(df_i),
+            }
+            del df_i
+            return result
+
+        except (OSError, IOError, ValueError, KeyError, TypeError,
+                pd.errors.EmptyDataError) as e:
+            self.log.error(f"Error processing file {path}: {e}")
+            return None
+
+    @staticmethod
+    def _compute_entropy(df: pd.DataFrame) -> float:
+        """
+        Compute Shannon entropy of payload data
+
+        Args:
+            df: DataFrame with CAN data including 'data_field' column
+
+        Returns:
+            Shannon entropy value (base 2)
+        """
+        try:
+            probs = (
+                df['data_field']
+                .dropna()
+                .astype(str)
+                .str.split(' ')
+                .explode()
+                .value_counts(normalize=True)
+                .values
+            )
+
+            probs_array = np.array(probs, dtype=np.float64)
+            result = entropy(probs_array, base=2)
+            return float(result) if not np.isnan(result) else 0.0
+
+        except (KeyError, TypeError, AttributeError, ValueError, IndexError,
+                pd.errors.EmptyDataError):
+            return 0.0
+
+    def _combine_df(self,
+                    file_df: pd.DataFrame, summarized_df: pd.DataFrame,
+                    key_column='path'
+                    ) -> pd.DataFrame:
+        """combine the dfs based on 'column'"""
+        return pd.merge(left=file_df, right=summarized_df, on=key_column)
