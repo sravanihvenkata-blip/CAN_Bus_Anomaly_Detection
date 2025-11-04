@@ -183,21 +183,26 @@ def classify_from_path(paths: list[Path]) -> pd.DataFrame:
     records: list[dict[str, Any]] = []
 
     for p in paths:
-        parts = p.parts
-        set_name = next((x for x in parts if x.startswith("set_")), None)
-        test_name = \
-            next((x for x in parts if x.startswith(("test_", "train_"))), None)
+        try:
+            idx = p.parts.index("can-train-and-test")
+            subdirs = p.parts[idx + 1:]
+        except ValueError:
+            subdirs = p.parts
+
+        set_name = subdirs[0] if len(subdirs) > 0 else None
+        test_name = subdirs[1] if len(subdirs) > 1 else None
 
         if test_name and test_name.startswith("test_"):
             tokens = test_name.split("_")
-
             test_num = tokens[1]
             vehicle = tokens[2]
             attack = tokens[3]
-            type_ = "_".join(tokens[2:])
-        else:
-            test_num, vehicle, attack, type_ = \
+            category = "_".join(tokens[2:])
+        elif test_name and test_name.startswith("train_"):
+            test_num, vehicle, attack, category = \
                 "train", None, None, "attack_free"
+        else:
+            test_num, vehicle, attack, category = None, None, None, None
 
         records.append({
             "path": p,
@@ -205,7 +210,7 @@ def classify_from_path(paths: list[Path]) -> pd.DataFrame:
             "test_type": test_num,
             "vehicle": vehicle,
             "attack_type": attack,
-            "category": type_
+            "category": category
         })
 
     return pd.DataFrame(records)
