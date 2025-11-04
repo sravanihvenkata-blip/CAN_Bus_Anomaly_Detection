@@ -3,9 +3,9 @@ Module for classifications a list of files based on:
     - TF-IDF
 """
 
+import re
 import sys
 from pathlib import Path
-from typing import Any
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.decomposition import TruncatedSVD
 from sklearn.cluster import KMeans
@@ -180,37 +180,29 @@ def classify_from_path(paths: list[Path]) -> pd.DataFrame:
 
         25 directories
     """
-    records: list[dict[str, Any]] = []
+    records: list[dict[str, str | Path | None]] = []
+    patterns = {
+        'set': r'set_(\d+)',
+        'category': r'(test_\d+|train_\d+)',
+        'vehicle': r'(known|unknown)_vehicle',
+        'attack': r'(known|unknown)_attack',
+    }
 
     for p in paths:
-        try:
-            idx = p.parts.index("can-train-and-test")
-            subdirs = p.parts[idx + 1:]
-        except ValueError:
-            subdirs = p.parts
-
-        set_name = subdirs[0] if len(subdirs) > 0 else None
-        test_name = subdirs[1] if len(subdirs) > 1 else None
-
-        if test_name and test_name.startswith("test_"):
-            tokens = test_name.split("_")
-            test_num = tokens[1]
-            vehicle = tokens[2]
-            attack = tokens[3]
-            category = "_".join(tokens[2:])
-        elif test_name and test_name.startswith("train_"):
-            test_num, vehicle, attack, category = \
-                "train", None, None, "attack_free"
-        else:
-            test_num, vehicle, attack, category = None, None, None, None
+        results: dict[str, str | None] = {}
+        for key, pattern in patterns.items():
+            match_i = re.search(pattern, str(p))
+            if match_i:
+                results[key] = match_i.group(0)
+            else:
+                results[key] = None
 
         records.append({
             "path": p,
-            "set": set_name,
-            "test_type": test_num,
-            "vehicle": vehicle,
-            "attack_type": attack,
-            "category": category
+            "set": results.get('set'),
+            "category": results.get('category'),
+            "vehicle": results.get('vehicle'),
+            "attack_type": results.get('attack'),
         })
 
     return pd.DataFrame(records)
