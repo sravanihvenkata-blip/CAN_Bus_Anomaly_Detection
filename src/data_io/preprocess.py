@@ -18,7 +18,7 @@ try:
     from . import schemas
     from .can_file_classifications import TFIDFClassication as tfidc
     from .can_file_classifications import classify_from_path
-    from .eda_can_data import FileLevelAnalysis, CanStats
+    from .eda_can_data import FileLevelAnalysis, CanStats, PlotCanStats
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.data_io.validate_can import run_validate as can
@@ -29,7 +29,8 @@ except ImportError:
     import src.data_io.tools_preprocess as tools
     from src.data_io.can_file_classifications import TFIDFClassication as tfidc
     from src.data_io.can_file_classifications import classify_from_path
-    from src.data_io.eda_can_data import FileLevelAnalysis, CanStats
+    from src.data_io.eda_can_data import FileLevelAnalysis, CanStats, \
+        PlotCanStats
 
 
 def process_otids(
@@ -81,8 +82,13 @@ def process_can(files: list[Path], cfg: dict[str, Any],
         file_check.analyze_file_level(file_df)
 
         mini_stats = CanStats(log)
-        mini_stats.mini_preprocessing(file_df=file_df)
-
+        stats_df: pd.DataFrame = mini_stats.mini_preprocessing(file_df=file_df)
+        if stats_df.dropna().empty:
+            return None
+        plots = PlotCanStats(fig_path=cfg["figure_path"],
+                             fig_extension=cfg["fig_format"],
+                             log=log)
+        plots.plot_stats(stats_df)
 
 def run_processed(log: logger.logging.Logger,
                   do_validations: bool = False,
