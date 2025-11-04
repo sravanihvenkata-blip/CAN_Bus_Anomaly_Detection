@@ -22,6 +22,29 @@ except ImportError:
     from src.utils import logger
 
 
+def safe_plot(func):
+    """Wrapper for closing figure! Sanity care!"""
+    def wrapper(*args, **kwargs):
+        plt.close('all')
+        result = func(*args, **kwargs)
+        plt.close('all')
+        return result
+    return wrapper
+
+
+def make_pname(fig_path: str, fig_extension: str, pre_name: str,
+               log: logger.logging.Logger
+               ) -> Path:
+    """Make the path for the output figure"""
+    base_dir: Path = Path(__file__).resolve().parents[2]
+    fig_dir: Path = base_dir / Path(fig_path)
+    if not fig_dir.exists():
+        log.info(f"Creating figure directory: {fig_dir}")
+        fig_dir.mkdir(parents=True, exist_ok=True)
+    pname: Path = fig_dir / f"{pre_name}.{fig_extension}"
+    return pname
+
+
 class FileLevelAnalysis:
     """
     check dataset balance and whether certain attack types
@@ -57,6 +80,7 @@ class FileLevelAnalysis:
         )
         return pivot
 
+    @safe_plot
     def plot_set_category_balance(self, df: pd.DataFrame) -> None:
         """
         Visualizes the count of files across 'set' and
@@ -90,12 +114,8 @@ class FileLevelAnalysis:
 
         ax.yaxis.set_major_locator(MaxNLocator(nbins=5, integer=True))
 
-        base_dir: Path = Path(__file__).resolve().parents[2]
-        fig_dir: Path = base_dir / Path(self.fig_path)
-        if not fig_dir.exists():
-            self.log.info(f"Creating figure directory: {fig_dir}")
-            fig_dir.mkdir(parents=True, exist_ok=True)
-        pname: Path = fig_dir / f"file_dist.{self.fig_extension}"
+        pname: Path = make_pname(
+            self.fig_path, self.fig_extension, 'file_dist', self.log)
         fig.savefig(pname)
         self.log.info("File distribution plot displayed/saved.")
 
@@ -140,14 +160,14 @@ class CanStats:
 
     def mini_preprocessing(self,
                            file_df: pd.DataFrame
-                           ) -> pd.DataFrame | None:
+                           ) -> pd.DataFrame:
         """
         Computing some statistical data from the files
         """
 
         summarized_df: pd.DataFrame | None = self.summarize_can_file(file_df)
         if summarized_df is None:
-            return None
+            return pd.DataFrame()
         df: pd.DataFrame = \
             self._combine_df(file_df, summarized_df, key_column='path')
 
@@ -155,7 +175,7 @@ class CanStats:
 
     def summarize_can_file(self,
                            file_df: pd.DataFrame,
-                           max_workers: int = 4
+                           max_workers: int = 6
                            ) -> pd.DataFrame | None:
         """
         Do some computations in parallel
@@ -274,4 +294,100 @@ class CanStats:
                     key_column='path'
                     ) -> pd.DataFrame:
         """combine the dfs based on 'column'"""
-        return pd.merge(left=file_df, right=summarized_df, on=key_column)
+        drop_cols = [c for c in summarized_df.columns if c in
+                     file_df.columns and c != key_column]
+        summarized_df = summarized_df.drop(columns=drop_cols)
+
+        merged = pd.merge(left=file_df,
+                          right=summarized_df,
+                          on=key_column,
+                          how='left')
+        return merged
+
+
+class PlotCanStats:
+    """Plot EDA analysis on the CAN data"""
+
+    def __init__(self,
+                 fig_path: str,
+                 fig_extension: str,
+                 log: logger.logging.Logger
+                 ) -> None:
+        self.fig_path = fig_path
+        self.fig_extension = fig_extension
+        self.log = log
+
+    def plot_stats(self, df: pd.DataFrame) -> None:
+        """Plot and save stats analysis"""
+        self._temporal_features(df)
+
+    @safe_plot
+    def _temporal_features(self, df: pd.DataFrame) -> None:
+        """
+        Distribution of msg_rate per category:
+            sns.boxplot(x='category', y='msg_rate', data=df)
+            Do attack tests show higher message rates (DoS) than normal?
+        Distribution of mean_dt per attack type:
+            sns.boxplot(x='attack_type', y='mean_dt', data=df)
+            Smaller Δt → bus flooding (DoS). Larger Δt → sluggish behavior.
+        Compare std_dt per vehicle type:
+            sns.violinplot(x='vehicle', y='std_dt', data=df)
+            Higher variability = unstable timing (often attack).
+        """
+        self._category_msg(df)
+        self._attack_mean_dt(df)
+        self._attack_std(df)
+        fig = plt.figure(figsize=(16, 14))
+        sns.heatmap(df[
+            ['msg_rate', 'mean_dt', 'std_dt', 'unique_ids', 'payload_entropy']
+            ].corr(), annot=True)
+        pname = make_pname(self.fig_path, self.fig_extension, 'heat', self.log)
+        fig.savefig(fname=pname)
+
+    @safe_plot
+    def _category_msg(self, df: pd.DataFrame) -> None:
+        fig = plt.figure(figsize=(8, 5))
+        sns.boxplot(x='msg_rate', y='category', data=df)
+        plt.title('Message Rate by Experimental Category')
+        plt.xlabel('Message Rate')
+        plt.ylabel('Experimental Category')
+        plt.xticks(rotation=90)
+        plt.tight_layout()
+
+        pname: Path = make_pname(
+            self.fig_path, self.fig_extension, 'temporal_boxplot', self.log)
+        fig.savefig(pname)
+        plt.close(fig)
+        self.log.info("Temporal boxplot displayed/saved.")
+
+    @safe_plot
+    def _attack_mean_dt(self, df: pd.DataFrame) -> None:
+        fig = plt.figure(figsize=(8, 5))
+        sns.boxplot(x='attack_type', y='mean_dt', data=df)
+        plt.title('Sluggish behavior')
+        plt.xlabel('Attack type')
+        plt.ylabel('Mean dt')
+        plt.xticks(rotation=90)
+        plt.tight_layout()
+
+        pname: Path = make_pname(
+            self.fig_path, self.fig_extension, 'mean_dt_boxplot', self.log)
+        fig.savefig(pname)
+        plt.close(fig)
+        self.log.info("Temporal boxplot for mean dt/attack displayed/saved.")
+
+    @safe_plot
+    def _attack_std(self, df: pd.DataFrame) -> None:
+        fig = plt.figure(figsize=(15, 9))
+        sns.violinplot(x='msg_rate', y='category', data=df)
+        plt.title('Sluggish behavior')
+        plt.xlabel('msg_rate')
+        plt.ylabel('Category')
+        plt.xticks(rotation=90)
+        plt.tight_layout()
+
+        pname: Path = make_pname(
+            self.fig_path, self.fig_extension, 'category_violen', self.log)
+        fig.savefig(pname)
+        plt.close(fig)
+        self.log.info("Temporal violen for attack/category displayed/saved.")
