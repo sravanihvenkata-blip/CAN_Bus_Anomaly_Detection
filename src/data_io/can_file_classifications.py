@@ -147,7 +147,9 @@ class TFIDFClassication:
         return str(reconstructed)
 
 
-def classify_from_path(paths: list[Path]) -> pd.DataFrame:
+def classify_from_path(paths: list[Path], log: logger.logging.Logger,
+                       check_attack: bool = True
+                       ) -> pd.DataFrame:
     """
     Classify the files manually based on the names of dirs
     the dirs are catagorized as:
@@ -186,7 +188,11 @@ def classify_from_path(paths: list[Path]) -> pd.DataFrame:
         'category': r'(test_\d+|train_\d+)',
         'vehicle': r'(known|unknown)_vehicle',
         'attack': r'(known|unknown)_attack',
-    }
+        'data_type': (
+            r'(DoS|force-neutral|rpm|standstill|double|'
+            r'fuzzing|interval|speed|systematic|triple|'
+            r'accessory|attack-free)(?=-\d)'),
+        }
 
     for p in paths:
         results: dict[str, str | None] = {}
@@ -197,12 +203,37 @@ def classify_from_path(paths: list[Path]) -> pd.DataFrame:
             else:
                 results[key] = None
 
+        if check_attack:
+            attack: str = _check_attack(p, log)
+        else:
+            attack = "unknown"
+
         records.append({
             "path": p,
             "set": results.get('set'),
             "category": results.get('category'),
             "vehicle": results.get('vehicle'),
             "attack_type": results.get('attack'),
+            "data_type": results.get('data_type'),
+            "attack": attack
         })
 
     return pd.DataFrame(records)
+
+
+def _check_attack(path: Path, log: logger.logging.Logger) -> str:
+    """read the files and check if they are attacked or not"""
+    try:
+        df = pd.read_parquet(path, columns=["attack"])
+    except (FileExistsError, FileNotFoundError, IOError) as err:
+        log.error(f"Error in reading: '{path}' with error:\n{err}\n")
+        return "unknown"
+
+    if "attack" not in df.columns:
+        log.warning(f"No 'attack' column found in {path}")
+        return "unknown"
+
+    if (df["attack"] == 1).any():
+        return "attacked"
+
+    return "attack_free"
