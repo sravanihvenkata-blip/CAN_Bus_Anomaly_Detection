@@ -19,6 +19,7 @@ try:
     from .can_file_classifications import TFIDFClassication as tfidc
     from .can_file_classifications import classify_from_path
     from .eda_can_data import FileLevelAnalysis, CanStats, PlotCanStats
+    from .can_time_series_analysis import TimeAnalysis
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.data_io.validate_can import run_validate as can
@@ -31,6 +32,7 @@ except ImportError:
     from src.data_io.can_file_classifications import classify_from_path
     from src.data_io.eda_can_data import FileLevelAnalysis, CanStats, \
         PlotCanStats
+    from src.data_io.can_time_series_analysis import TimeAnalysis
 
 
 def process_otids(
@@ -68,27 +70,38 @@ def process_merge_otids(df_list: list[pd.DataFrame], cfg: dict[str, Any],
 
 
 def process_can(files: list[Path], cfg: dict[str, Any],
-                log: logger.logging.Logger, do_classify: bool = False
+                log: logger.logging.Logger, do_classify: bool = False,
+                do_file_level: bool = False
                 ) -> None:
     """Preprocessing can data for unsupervised part"""
     if do_classify:
         vec_files = tfidc(log)
         vec_files.vectorize(path_files=files)
     else:
-        file_df: pd.DataFrame = classify_from_path(paths=files)
-        file_check = FileLevelAnalysis(fig_path=cfg["figure_path"],
-                                       fig_extension=cfg["fig_format"],
-                                       log=log)
-        file_check.analyze_file_level(file_df)
+        file_df: pd.DataFrame = classify_from_path(paths=files, log=log)
+        time_analysis = TimeAnalysis(
+            selected_files=cfg['selection'] ,
+            fig_path=cfg["figure_path"],
+            fig_extension=cfg["fig_format"],
+            log=log)
 
-        mini_stats = CanStats(log)
-        stats_df: pd.DataFrame = mini_stats.mini_preprocessing(file_df=file_df)
-        if stats_df.dropna().empty:
-            return None
-        plots = PlotCanStats(fig_path=cfg["figure_path"],
-                             fig_extension=cfg["fig_format"],
-                             log=log)
-        plots.plot_stats(stats_df)
+        time_df: pd.DataFrame = time_analysis.time_analyzer(file_df)
+
+        if do_file_level:
+            file_check = FileLevelAnalysis(fig_path=cfg["figure_path"],
+                                           fig_extension=cfg["fig_format"],
+                                           log=log)
+            file_check.analyze_file_level(file_df)
+
+            mini_stats = CanStats(log)
+            stats_df: pd.DataFrame = \
+                mini_stats.mini_preprocessing(file_df=file_df)
+            if stats_df.dropna().empty:
+                return None
+            plots = PlotCanStats(fig_path=cfg["figure_path"],
+                                 fig_extension=cfg["fig_format"],
+                                 log=log)
+            plots.plot_stats(stats_df)
 
 def run_processed(log: logger.logging.Logger,
                   do_validations: bool = False,
