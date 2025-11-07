@@ -187,8 +187,8 @@ def classify_from_path(paths: list[Path], log: logger.logging.Logger,
         'set': r'set_(\d+)',
         'category': r'(test_\d+|train_\d+)',
         'vehicle': r'(known|unknown)_vehicle',
-        'attack': r'(known|unknown)_attack',
-        'data_type': (
+        'attack_scenario': r'(known|unknown)_attack',
+        'data_label': (
             r'(DoS|force-neutral|rpm|standstill|double|'
             r'fuzzing|interval|speed|systematic|triple|'
             r'accessory|attack-free)(?=-\d)'),
@@ -209,13 +209,13 @@ def classify_from_path(paths: list[Path], log: logger.logging.Logger,
             attack = "unknown"
 
         records.append({
-            "path": p,
-            "set": results.get('set'),
-            "category": results.get('category'),
-            "vehicle": results.get('vehicle'),
-            "attack_type": results.get('attack'),
-            "data_type": results.get('data_type'),
-            "attack": attack
+            'path': p,
+            'set': results.get('set'),
+            'category': results.get('category'),
+            'vehicle': results.get('vehicle'),
+            'attack_scenario': results.get('attack_scenario'),
+            'data_label': results.get('data_label'),
+            'attack': attack
         })
 
     return pd.DataFrame(records)
@@ -236,4 +236,4 @@ def _check_attack(path: Path, log: logger.logging.Logger) -> str:
     if (df["attack"] == 1).any():
         return "attacked"
 
-    return "attack_free"
+    return "attack-free"
