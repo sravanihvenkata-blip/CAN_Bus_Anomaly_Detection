@@ -6,7 +6,7 @@ frequency, or entropy
 import sys
 import json
 from pathlib import Path
-
+from textwrap import dedent
 import pandas as pd
 
 import matplotlib.pyplot as plt
@@ -61,6 +61,7 @@ class TimeAnalysis:
         irregularity.
         """
         sel_df = self.filter_selected_files(file_df)
+        self.dump_yaml(file_df, sel_df)
 
         return sel_df
 
@@ -84,8 +85,6 @@ class TimeAnalysis:
                 self.selected_files.
         """
 
-        self.log.info("Dumping provided key in yaml for file selection: %s",
-                      json.dumps(self.selected_files, indent=6))
         sel = self.selected_files
 
         cat_sel = sel.get("category", [])
@@ -95,6 +94,7 @@ class TimeAnalysis:
             categories = list(train) + list(test)
         else:
             categories = list(cat_sel)
+        categories = [item.lower() for item in categories]
         try:
             return df[
                 df["set"].isin(sel["set"])
@@ -108,3 +108,32 @@ class TimeAnalysis:
             self.log.error("Error! Failed to select the files based on"
                            f" the key provided\n{kerr}\n")
             return pd.DataFrame()
+
+    def dump_yaml(self, file_df: pd.DataFrame, sel_df: pd.DataFrame) -> None:
+        """Log the information about the selection process in
+        a clear format."""
+
+        config_str = json.dumps(self.selected_files, indent=6)
+
+        file_unique_str = \
+            repr(file_df.drop('path', axis=1).apply(lambda x: x.unique()))
+        sel_unique_str = \
+            repr(sel_df.drop('path', axis=1).apply(lambda x: x.unique()))
+
+        msg = dedent(f"""
+            **********************************************************
+            Provided key for the file selection:
+            {config_str}
+
+            Unique values available from all the files (file_df):\n
+            {file_unique_str}
+            With the shape: {file_df.shape}
+
+            The final selected DataFrame (sel_df) has the following
+            unique values:\n
+            {sel_unique_str}
+            With the shape: {sel_df.shape}
+            **********************************************************
+            """).strip()
+
+        self.log.info(msg)
