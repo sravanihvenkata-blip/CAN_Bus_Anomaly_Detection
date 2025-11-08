@@ -15,6 +15,17 @@ except ImportError:
     from src.utils import logger
 
 
+class LowercaseLoader(yaml.SafeLoader):
+    """A custom YAML loader that converts all string values
+    to lowercase."""
+
+    def construct_scalar(self, node) -> str:
+        value = super().construct_scalar(node)
+        if isinstance(value, str):
+            return value.lower()
+        return value
+
+
 def load_yaml(name: str) -> dict[str, Any]:
     """return the loaded data in the yaml files"""
     project_root = Path(__file__).resolve().parents[2]
@@ -22,7 +33,7 @@ def load_yaml(name: str) -> dict[str, Any]:
 
     try:
         with open(config_path, "r", encoding="utf8") as f:
-            return yaml.safe_load(f)
+            return yaml.load(f, LowercaseLoader)
     except FileNotFoundError as e:
         raise FileNotFoundError(
             f"Configuration file not found: {config_path}") from e
