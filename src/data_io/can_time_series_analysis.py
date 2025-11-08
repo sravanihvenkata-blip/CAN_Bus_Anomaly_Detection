@@ -119,8 +119,8 @@ class TimeAnalysis:
             repr(file_df.drop(ignore_cols, axis=1).apply(lambda x: x.unique()))
         sel_unique_str = \
             repr(sel_df.drop(ignore_cols, axis=1).apply(lambda x: x.unique()))
-        all_file_nr_rows = file_df["n_rows"].sum(skipna=True)
-        sel_file_nr_rows = sel_df["n_rows"].sum(skipna=True)
+        all_file_nr_rows: int = file_df["n_rows"].sum(skipna=True)
+        sel_file_nr_rows: int = sel_df["n_rows"].sum(skipna=True)
 
         msg = dedent(f"""
             **********************************************************
