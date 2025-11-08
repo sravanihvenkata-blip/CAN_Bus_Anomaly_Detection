@@ -182,7 +182,7 @@ def classify_from_path(paths: list[Path], log: logger.logging.Logger,
 
         25 directories
     """
-    records: list[dict[str, str | Path | None]] = []
+    records: list[dict[str, str | Path | int | None]] = []
     patterns = {
         'set': r'(?i)set_(\d+)',
         'category': r'(?i)(test_\d+|train_\d+)',
@@ -203,10 +203,11 @@ def classify_from_path(paths: list[Path], log: logger.logging.Logger,
             else:
                 results[key] = None
 
+        attack: str = "unknown"
+        n_rows: int | str = "unknown"
+
         if check_attack:
-            attack: str = _check_attack(p, log)
-        else:
-            attack = "unknown"
+            attack, n_rows= _check_attack(p, log)
 
         records.append({
             'path': p,
@@ -215,25 +216,25 @@ def classify_from_path(paths: list[Path], log: logger.logging.Logger,
             'vehicle': results.get('vehicle'),
             'attack_scenario': results.get('attack_scenario'),
             'data_label': results.get('data_label'),
-            'attack': attack
+            'attack': attack,
+            'n_rows': n_rows
         })
 
     return pd.DataFrame(records)
 
 
-def _check_attack(path: Path, log: logger.logging.Logger) -> str:
+def _check_attack(path: Path, log: logger.logging.Logger
+                  ) -> tuple[str, int | str]:
     """read the files and check if they are attacked or not"""
     try:
         df = pd.read_parquet(path, columns=["attack"])
-    except (FileExistsError, FileNotFoundError, IOError) as err:
+        n_rows = df.shape[0]
+    except (FileExistsError, FileNotFoundError, IOError, KeyError) as err:
         log.error(f"Error in reading: '{path}' with error:\n{err}\n")
-        return "unknown"
-
-    if "attack" not in df.columns:
-        log.warning(f"No 'attack' column found in {path}")
-        return "unknown"
+        return "unknown", "unknown"
 
     if (df["attack"] == 1).any():
-        return "attacked"
+        del df
+        return "attacked", n_rows
 
-    return "attack-free"
+    return "attack-free", n_rows
