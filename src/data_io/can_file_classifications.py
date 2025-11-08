@@ -5,7 +5,9 @@ Module for classifications a list of files based on:
 
 import re
 import sys
+import json
 from pathlib import Path
+from textwrap import dedent
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.decomposition import TruncatedSVD
 from sklearn.cluster import KMeans
@@ -207,7 +209,7 @@ def classify_from_path(paths: list[Path], log: logger.logging.Logger,
         n_rows: int | str = "unknown"
 
         if check_attack:
-            attack, n_rows= _check_attack(p, log)
+            attack, n_rows = _check_attack(p, log)
 
         records.append({
             'path': p,
@@ -238,3 +240,89 @@ def _check_attack(path: Path, log: logger.logging.Logger
         return "attacked", n_rows
 
     return "attack-free", n_rows
+
+
+def filter_selected_files(
+        df: pd.DataFrame,
+        selected_files: dict[str, list[str] | dict[str, list[str]]],
+        log: logger.logging.Logger
+        ) -> pd.DataFrame:
+    """
+    Filter the provided DataFrame to keep only rows that
+    match the selections stored in self.selected_files.
+    Parameters
+
+    df : pd.DataFrame
+        Input DataFrame to be filtered. Must contain the
+        columns:
+        'set', 'vehicle', 'attack_scenario', 'data_label',
+        'attack', 'category'.
+
+    Returns
+    -------
+    pd.DataFrame
+            A filtered view of df containing only rows
+            that match all selection lists in
+            self.selected_files.
+    """
+
+    sel = selected_files
+
+    cat_sel = sel.get("category", [])
+    if isinstance(cat_sel, dict):
+        train = cat_sel.get("train", [])
+        test = cat_sel.get("test", [])
+        categories = list(train) + list(test)
+    else:
+        categories = list(cat_sel)
+    categories = [item.lower() for item in categories]
+    try:
+        return df[
+            df["set"].isin(sel["set"])
+            & df["vehicle"].isin(sel["vehicle"])
+            & df["attack_scenario"].isin(sel["attack_scenario"])
+            & df["data_label"].isin(sel["data_label"])
+            & df["attack"].isin(sel["attack"])
+            & df["category"].isin(categories)
+        ]
+    except KeyError as kerr:
+        log.error("Error! Failed to select the files based on"
+                  f" the key provided\n{kerr}\n")
+        return pd.DataFrame()
+
+
+def dump_yaml(file_df: pd.DataFrame, sel_df: pd.DataFrame,
+              selected_files: dict[str, list[str] | dict[str, list[str]]],
+              log: logger.logging.Logger
+              ) -> None:
+    """Log the information about the selection process in
+    a clear format."""
+
+    config_str = json.dumps(selected_files, indent=6)
+    ignore_cols = ['path', 'n_rows']
+    file_unique_str = \
+        repr(file_df.drop(ignore_cols, axis=1).apply(lambda x: x.unique()))
+    sel_unique_str = \
+        repr(sel_df.drop(ignore_cols, axis=1).apply(lambda x: x.unique()))
+    all_file_nr_rows: int = file_df["n_rows"].sum(skipna=True)
+    sel_file_nr_rows: int = sel_df["n_rows"].sum(skipna=True)
+
+    msg = dedent(f"""
+        **********************************************************
+        Provided key for the file selection:
+        {config_str}
+
+        Unique values available from all the files (file_df):\n
+        {file_unique_str}
+        With the shape: {file_df.shape}
+        with total number of rows: {all_file_nr_rows}
+
+        The final selected DataFrame (sel_df) has the following
+        unique values:\n
+        {sel_unique_str}
+        With the shape: {sel_df.shape}
+        with total number of rows: {sel_file_nr_rows}
+        **********************************************************
+        """).strip()
+
+    log.info(msg)
