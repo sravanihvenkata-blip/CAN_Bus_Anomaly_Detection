@@ -114,11 +114,13 @@ class TimeAnalysis:
         a clear format."""
 
         config_str = json.dumps(self.selected_files, indent=6)
-
+        ignore_cols = ['path', 'n_rows']
         file_unique_str = \
-            repr(file_df.drop('path', axis=1).apply(lambda x: x.unique()))
+            repr(file_df.drop(ignore_cols, axis=1).apply(lambda x: x.unique()))
         sel_unique_str = \
-            repr(sel_df.drop('path', axis=1).apply(lambda x: x.unique()))
+            repr(sel_df.drop(ignore_cols, axis=1).apply(lambda x: x.unique()))
+        all_file_nr_rows = file_df["n_rows"].sum(skipna=True)
+        sel_file_nr_rows = sel_df["n_rows"].sum(skipna=True)
 
         msg = dedent(f"""
             **********************************************************
@@ -128,11 +130,13 @@ class TimeAnalysis:
             Unique values available from all the files (file_df):\n
             {file_unique_str}
             With the shape: {file_df.shape}
+            with total number of rows: {all_file_nr_rows}
 
             The final selected DataFrame (sel_df) has the following
             unique values:\n
             {sel_unique_str}
             With the shape: {sel_df.shape}
+            with total number of rows: {sel_file_nr_rows}
             **********************************************************
             """).strip()
 
