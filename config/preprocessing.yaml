@@ -21,7 +21,7 @@ selection:
   # which experimental sets to include
   set:
     - set_01
-    - set_02
+    - set_04
 
   # tests and trains references
   category:
@@ -29,7 +29,7 @@ selection:
       - train_01
     test:
       - test_01
-      - test_02
+      - test_04
 
   # vehicle familiarity categories
   vehicle:
@@ -48,5 +48,6 @@ selection:
   # specific experiments or attacks
   data_label:
     - DoS
-    - Fuzzy
+    - fuzzing
+    - force-neutral
     - attack-free
