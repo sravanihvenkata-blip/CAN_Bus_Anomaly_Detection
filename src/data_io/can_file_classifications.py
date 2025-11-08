@@ -184,12 +184,12 @@ def classify_from_path(paths: list[Path], log: logger.logging.Logger,
     """
     records: list[dict[str, str | Path | None]] = []
     patterns = {
-        'set': r'set_(\d+)',
-        'category': r'(test_\d+|train_\d+)',
-        'vehicle': r'(known|unknown)_vehicle',
-        'attack_scenario': r'(known|unknown)_attack',
+        'set': r'(?i)set_(\d+)',
+        'category': r'(?i)(test_\d+|train_\d+)',
+        'vehicle': r'(?i)(known|unknown)_vehicle',
+        'attack_scenario': r'(?i)(known|unknown)_attack',
         'data_label': (
-            r'(DoS|force-neutral|rpm|standstill|double|'
+            r'(?i)(DoS|force-neutral|rpm|standstill|double|'
             r'fuzzing|interval|speed|systematic|triple|'
             r'accessory|attack-free)(?=-\d)'),
         }
@@ -199,7 +199,7 @@ def classify_from_path(paths: list[Path], log: logger.logging.Logger,
         for key, pattern in patterns.items():
             match_i = re.search(pattern, str(p))
             if match_i:
-                results[key] = match_i.group(0)
+                results[key] = match_i.group(0).lower()
             else:
                 results[key] = None
 
