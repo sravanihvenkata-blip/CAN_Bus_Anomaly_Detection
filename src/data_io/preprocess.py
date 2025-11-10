@@ -17,7 +17,8 @@ try:
     from . import tools_preprocess as tools
     from . import schemas
     from .can_file_classifications import TFIDFClassication as tfidc
-    from .can_file_classifications import classify_from_path
+    from .can_file_classifications import classify_from_path, \
+        filter_selected_files, dump_yaml
     from .eda_can_data import FileLevelAnalysis, CanStats, PlotCanStats
     from .can_time_series_analysis import TimeAnalysis
 except ImportError:
@@ -29,7 +30,8 @@ except ImportError:
     from src.data_io import schemas
     import src.data_io.tools_preprocess as tools
     from src.data_io.can_file_classifications import TFIDFClassication as tfidc
-    from src.data_io.can_file_classifications import classify_from_path
+    from src.data_io.can_file_classifications import classify_from_path, \
+        filter_selected_files, dump_yaml
     from src.data_io.eda_can_data import FileLevelAnalysis, CanStats, \
         PlotCanStats
     from src.data_io.can_time_series_analysis import TimeAnalysis
@@ -79,13 +81,18 @@ def process_can(files: list[Path], cfg: dict[str, Any],
         vec_files.vectorize(path_files=files)
     else:
         file_df: pd.DataFrame = classify_from_path(paths=files, log=log)
+        sel_df = filter_selected_files(df=file_df,
+                                       selected_files=cfg['selection'],
+                                       log=log)
+        dump_yaml(file_df=file_df,
+                  sel_df=sel_df,
+                  selected_files=cfg['selection'],
+                  log=log)
         time_analysis = TimeAnalysis(
-            selected_files=cfg['selection'] ,
             fig_path=cfg["figure_path"],
             fig_extension=cfg["fig_format"],
             log=log)
-
-        time_df: pd.DataFrame = time_analysis.time_analyzer(file_df)
+        time_df: pd.DataFrame = time_analysis.time_analyzer(sel_df)
 
         if do_file_level:
             file_check = FileLevelAnalysis(fig_path=cfg["figure_path"],
