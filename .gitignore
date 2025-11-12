@@ -1,8 +1,3 @@
-# Data files
-/data/processed/
-/data/raw/
-/data/final_dataset/
-/data/OTIDS/
 
 # Python
 __pycache__/
