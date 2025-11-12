@@ -22,6 +22,8 @@ The goal is to produce visualizations that summarize:
 import sys
 from pathlib import Path
 
+from pydantic import BaseModel
+
 import pandas as pd
 
 try:
@@ -29,6 +31,54 @@ try:
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.utils import logger
+
+
+class GeneralInfo(BaseModel):
+    """General setting for each path"""
+    path: Path
+    init_time: float
+    final_time: float
+    duration: float
+    n_rows: int
+
+
+class AttackTypeTimeAnalyzer:
+    """Check the files based on their attack types"""
+    def __init__(self, log: logger.logging.Logger) -> None:
+        self.log = log
+
+    def time_analyzer(self, attack: str, df: pd.DataFrame) -> None:
+        """Analyzing one by one"""
+        total_rows: int = df['n_rows'].sum()
+        msg: str = f"{attack}: Contains in total '{total_rows}' rows:\n"
+
+        for _, row in df.iterrows():
+            df = pd.read_parquet(row['path'])
+            info: GeneralInfo = self.general_info(row, df)
+            msg += self.msg_general(info)
+
+        self.log.info(msg)
+
+    def general_info(self, row: pd.Series, df: pd.DataFrame) -> GeneralInfo:
+        """return a str of genral info to log"""
+        init_time = df['timestamp'].min()
+        final_time = df['timestamp'].max()
+        duration = final_time - init_time
+        return GeneralInfo(path=row['path'],
+                           init_time=init_time,
+                           final_time=final_time,
+                           duration=duration,
+                           n_rows=row['n_rows'],
+                           )
+
+    def msg_general(self, info: GeneralInfo) -> str:
+        """Log the summary"""
+        return (f"\tPath: {info.path}\n"
+                f"\tInitial time: {info.init_time}\n"
+                f"\tfinal_time: {info.final_time}\n"
+                f"\tduration: {info.duration}\n"
+                f"\tNumber of rows: {info.n_rows}\n"
+                )
 
 
 def split_on_column(df: pd.DataFrame, column: str, log: logger.logging.Logger
@@ -49,7 +99,7 @@ def split_on_column(df: pd.DataFrame, column: str, log: logger.logging.Logger
         return {}
 
 
-def check_splited_df(dict_df: dict[str, pd.DataFrame] | None,
+def check_splited_df(dict_df: dict[str, pd.DataFrame],
                      log: logger.logging.Logger,
                      key_to_check: str | None = None,
                      ) -> None:
@@ -61,6 +111,17 @@ def check_splited_df(dict_df: dict[str, pd.DataFrame] | None,
     if key_to_check is not None and key_to_check not in dict_df.keys():
         log.info(f"The asked key '{key_to_check}' is not there")
         return
+
+
+def analyzer(dict_df: dict[str, pd.DataFrame],
+             log: logger.logging.Logger
+             ) -> None:
+    """Go through each key and analyse the data"""
+    if not dict_df:
+        return
+    for key, df in dict_df.items():
+        attacker = AttackTypeTimeAnalyzer(log)
+        attacker.time_analyzer(key, df)
 
 
 def analyze_attack_time(df: pd.DataFrame, log: logger.logging.Logger,
@@ -76,12 +137,15 @@ def analyze_attack_time(df: pd.DataFrame, log: logger.logging.Logger,
         n_rows  [402001, 920350, 154255, 904145, 839873]
     """
 
-    splitted_dict: dict[str, pd.DataFrame] = split_on_column(df, 'attack', log)
+    splitted_dict: dict[str, pd.DataFrame] = split_on_column(
+        df, column='attack', log=log)
     check_splited_df(splitted_dict, log)
 
-    splitted_attack: dict[str, pd.DataFrame] = \
-        split_on_column(splitted_dict['attack'], column='data_label', log=log)
+    splitted_attack: dict[str, pd.DataFrame] = split_on_column(
+        splitted_dict['attacked'], column='data_label', log=log)
     check_splited_df(splitted_attack, log, attack_type)
+
+    analyzer(splitted_attack, log)
 
 
 if __name__ == '__main__':
