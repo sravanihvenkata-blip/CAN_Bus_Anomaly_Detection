@@ -1,4 +1,5 @@
-
+data/raw/test
+data/raw/train
 # Python
 __pycache__/
 *.py[cod]
