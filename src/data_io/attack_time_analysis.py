@@ -24,6 +24,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+import numpy as np
 import pandas as pd
 
 try:
@@ -60,6 +61,8 @@ class AttackTypeTimeAnalyzer:
             df = self.adjust_columns(df)
             info: GeneralInfo = self.general_info(row, df)
             self.msg_general(info)
+            iat_summary: pd.DataFrame = self.iat_per_can(df)
+            self.msg_iat(iat_summary)
 
         self.log.info(self._msg)
 
@@ -98,6 +101,30 @@ class AttackTypeTimeAnalyzer:
             f"\t\tAverage message per second: {info.avg_msg_sec: .3f}\n"
             f"\t\tNumber of unique CAN id: {info.n_can_id}\n"
             )
+
+    def iat_per_can(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Calculate Inter-Arrival Time (IAT) per can_id"""
+        df['iat'] = df.groupby('can_id')['timestamp'].diff()
+        df_iat = df.dropna(subset=['iat'])
+        top_ids = df['can_id'].value_counts().index.to_list()
+        iat_summary = (
+            df_iat[df_iat['can_id'].isin(top_ids)]
+            .groupby('can_id')['iat']
+            .agg(['count', 'mean', 'std', 'min', 'max']))
+        return iat_summary
+
+    def msg_iat(self, iat_summary: pd.DataFrame) -> None:
+        """Update the log msg"""
+        self._msg += (
+            iat_summary
+            .head(5)
+            .map(
+                lambda x: f'{x:.6f}' if
+                isinstance(x, (float, np.number)) and x > 1e-6 else
+                (f'{x:.6e}' if isinstance(x, (float, np.number)) else
+                 f'{x}')
+                 ).to_markdown(numalign="left", stralign="left")
+                ) + '\n'
 
 
 def split_on_column(df: pd.DataFrame, column: str, log: logger.logging.Logger
