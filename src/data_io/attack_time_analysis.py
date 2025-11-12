@@ -47,18 +47,27 @@ class AttackTypeTimeAnalyzer:
     """Check the files based on their attack types"""
     def __init__(self, log: logger.logging.Logger) -> None:
         self.log = log
+        self._msg: str = ''
 
     def time_analyzer(self, attack: str, df: pd.DataFrame) -> None:
         """Analyzing one by one"""
         total_rows: int = df['n_rows'].sum()
-        msg: str = f"{attack}: Contains in total '{total_rows}' rows:\n"
+        self._msg += f"{attack}: Contains in total '{total_rows}' rows:\n"
 
         for _, row in df.iterrows():
             df = pd.read_parquet(row['path'])
+            df = self.adjust_columns(df)
             info: GeneralInfo = self.general_info(row, df)
-            msg += self.msg_general(info)
+            self.msg_general(info)
 
-        self.log.info(msg)
+        self.log.info(self._msg)
+
+    def adjust_columns(self, df: pd.DataFrame) -> pd.DataFrame:
+        """rename and update the columns for the analyzing"""
+        df = df.rename(columns={"arbitration_id": "can_id"})
+        df['timestamp'] = pd.to_numeric(df['timestamp'])
+        df = df.sort_values(by='timestamp').reset_index(drop=True)
+        return df
 
     def general_info(self, row: pd.Series, df: pd.DataFrame) -> GeneralInfo:
         """return a str of genral info to log"""
@@ -66,6 +75,7 @@ class AttackTypeTimeAnalyzer:
         final_time = df['timestamp'].max()
         duration = final_time - init_time
         ave_msg_sec = len(df) / duration
+        del df
         return GeneralInfo(path=row['path'],
                            init_time=init_time,
                            final_time=final_time,
@@ -74,15 +84,16 @@ class AttackTypeTimeAnalyzer:
                            avg_msg_sec=ave_msg_sec
                            )
 
-    def msg_general(self, info: GeneralInfo) -> str:
+    def msg_general(self, info: GeneralInfo) -> None:
         """Log the summary"""
-        return (f"\tPath: {info.path}\n"
-                f"\tInitial time: {info.init_time}\n"
-                f"\tfinal_time: {info.final_time}\n"
-                f"\tduration: {info.duration}\n"
-                f"\tNumber of rows: {info.n_rows}\n"
-                f"\tAverage message per second: {info.n_rows}\n"
-                )
+        self._msg += (
+            f"\tPath: {info.path}\n"
+            f"\t\tInitial time: {info.init_time}\n"
+            f"\t\tfinal_time: {info.final_time}\n"
+            f"\t\tduration: {info.duration}\n"
+            f"\t\tNumber of rows: {info.n_rows}\n"
+            f"\t\tAverage message per second: {info.avg_msg_sec: .3f}\n"
+            )
 
 
 def split_on_column(df: pd.DataFrame, column: str, log: logger.logging.Logger
