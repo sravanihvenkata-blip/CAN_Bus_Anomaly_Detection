@@ -40,6 +40,7 @@ class GeneralInfo(BaseModel):
     final_time: float
     duration: float
     n_rows: int
+    avg_msg_sec: float
 
 
 class AttackTypeTimeAnalyzer:
@@ -64,11 +65,13 @@ class AttackTypeTimeAnalyzer:
         init_time = df['timestamp'].min()
         final_time = df['timestamp'].max()
         duration = final_time - init_time
+        ave_msg_sec = len(df) / duration
         return GeneralInfo(path=row['path'],
                            init_time=init_time,
                            final_time=final_time,
                            duration=duration,
                            n_rows=row['n_rows'],
+                           avg_msg_sec=ave_msg_sec
                            )
 
     def msg_general(self, info: GeneralInfo) -> str:
@@ -78,6 +81,7 @@ class AttackTypeTimeAnalyzer:
                 f"\tfinal_time: {info.final_time}\n"
                 f"\tduration: {info.duration}\n"
                 f"\tNumber of rows: {info.n_rows}\n"
+                f"\tAverage message per second: {info.n_rows}\n"
                 )
 
 
