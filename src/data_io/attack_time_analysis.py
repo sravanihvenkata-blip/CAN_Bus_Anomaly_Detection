@@ -41,6 +41,7 @@ class GeneralInfo(BaseModel):
     duration: float
     n_rows: int
     avg_msg_sec: float
+    n_can_id: int
 
 
 class AttackTypeTimeAnalyzer:
@@ -75,13 +76,15 @@ class AttackTypeTimeAnalyzer:
         final_time = df['timestamp'].max()
         duration = final_time - init_time
         ave_msg_sec = len(df) / duration
+        n_can_id = df['can_id'].nunique()
         del df
         return GeneralInfo(path=row['path'],
                            init_time=init_time,
                            final_time=final_time,
                            duration=duration,
-                           n_rows=row['n_rows'],
-                           avg_msg_sec=ave_msg_sec
+                           avg_msg_sec=ave_msg_sec,
+                           n_can_id=n_can_id,
+                           n_rows=row['n_rows']
                            )
 
     def msg_general(self, info: GeneralInfo) -> None:
@@ -93,6 +96,7 @@ class AttackTypeTimeAnalyzer:
             f"\t\tduration: {info.duration}\n"
             f"\t\tNumber of rows: {info.n_rows}\n"
             f"\t\tAverage message per second: {info.avg_msg_sec: .3f}\n"
+            f"\t\tNumber of unique CAN id: {info.n_can_id}\n"
             )
 
 
