@@ -26,6 +26,7 @@ from pydantic import BaseModel
 
 import numpy as np
 import pandas as pd
+import matplotlib.pyplot as plt
 
 try:
     from ..utils import logger
@@ -63,6 +64,10 @@ class AttackTypeTimeAnalyzer:
             self.msg_general(info)
             iat_summary: pd.DataFrame = self.iat_per_can(df)
             self.msg_iat(iat_summary)
+            self._msg += plot_iat_summary(iat_summary=iat_summary,
+                                          n_top_ids=15,
+                                          fname=row['path'].name.split('.')[0])
+            self._msg += '\n'
 
         self.log.info(self._msg)
 
@@ -125,6 +130,47 @@ class AttackTypeTimeAnalyzer:
                  f'{x}')
                  ).to_markdown(numalign="left", stralign="left")
                 ) + '\n'
+
+
+def plot_iat_summary(iat_summary: pd.DataFrame, n_top_ids: int = 15,
+                     fname: str = '') -> str:
+    """
+    Plots the Mean and Standard Deviation of Inter-Arrival Time (IAT)
+    for the most frequent CAN IDs.
+    """
+    iat_summary = iat_summary.sort_values(by='count', ascending=False)
+    top_n_iat = iat_summary.head(n_top_ids)
+
+    top_n_iat.index = top_n_iat.index.map(str)
+
+    plt.figure(figsize=(14, 6))
+
+    mean_plot_data = top_n_iat.sort_values(by='mean', ascending=False)
+
+    plt.bar(mean_plot_data.index, mean_plot_data['mean'], color='skyblue')
+    plt.ylabel('Mean IAT (seconds)')
+    plt.xlabel(f'CAN ID (Top {n_top_ids} by Count)', labelpad=15)
+    plt.title(f'Mean IAT for Top {n_top_ids} CAN IDs in {fname}')
+    plt.xticks(rotation=45, ha='right')
+    plt.grid(axis='y', linestyle='--', alpha=0.7)
+    plt.tight_layout()
+    fig_name_i = f'mean_iat_by_can_id_{fname}.png'
+    plt.savefig(fig_name_i)
+    plt.close()
+
+    plt.figure(figsize=(14, 6))
+    plt.bar(top_n_iat.index, top_n_iat['std'], color='salmon')
+    plt.ylabel('Standard Deviation of IAT (seconds)')
+    plt.xlabel(f'CAN ID (Top {n_top_ids} by Count)', labelpad=15)
+    plt.title(f'Stability (Std) of IAT for Top {n_top_ids} CAN IDs in {fname}')
+    plt.xticks(rotation=45, ha='right')
+    plt.grid(axis='y', linestyle='--', alpha=0.7)
+    plt.tight_layout()
+    fig_name_f = f'std_dev_iat_by_can_id_{fname}.png'
+    plt.savefig(fig_name_f)
+    plt.close()
+
+    return f"plots: {fig_name_i} and\n\t{fig_name_f} are saved.\n"
 
 
 def split_on_column(df: pd.DataFrame, column: str, log: logger.logging.Logger
