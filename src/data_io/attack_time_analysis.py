@@ -132,12 +132,28 @@ class AttackTypeTimeAnalyzer:
                 ) + '\n'
 
 
+def make_pname(fig_path: str, fig_extension: str, pre_name: str,
+               log: logger.logging.Logger | None = None
+               ) -> Path:
+    """Make the path for the output figure"""
+    base_dir: Path = Path(__file__).resolve().parents[2]
+    fig_dir: Path = base_dir / Path(fig_path)
+    if not fig_dir.exists():
+        if log:
+            log.info(f"Creating figure directory: {fig_dir}")
+        fig_dir.mkdir(parents=True, exist_ok=True)
+    pname: Path = fig_dir / f"{pre_name}.{fig_extension}"
+    return pname
+
+
 def plot_iat_summary(iat_summary: pd.DataFrame, n_top_ids: int = 15,
                      fname: str = '') -> str:
     """
     Plots the Mean and Standard Deviation of Inter-Arrival Time (IAT)
     for the most frequent CAN IDs.
     """
+    fig_path = "reports/figures/preprocessing"
+    fig_extension = 'jpeg'
     iat_summary = iat_summary.sort_values(by='count', ascending=False)
     top_n_iat = iat_summary.head(n_top_ids)
 
@@ -154,7 +170,8 @@ def plot_iat_summary(iat_summary: pd.DataFrame, n_top_ids: int = 15,
     plt.xticks(rotation=45, ha='right')
     plt.grid(axis='y', linestyle='--', alpha=0.7)
     plt.tight_layout()
-    fig_name_i = f'mean_iat_by_can_id_{fname}.png'
+    fig_name_i = make_pname(
+        fig_path, fig_extension, f'mean_iat_by_can_id_{fname}')
     plt.savefig(fig_name_i)
     plt.close()
 
@@ -166,7 +183,8 @@ def plot_iat_summary(iat_summary: pd.DataFrame, n_top_ids: int = 15,
     plt.xticks(rotation=45, ha='right')
     plt.grid(axis='y', linestyle='--', alpha=0.7)
     plt.tight_layout()
-    fig_name_f = f'std_dev_iat_by_can_id_{fname}.png'
+    fig_name_f = make_pname(
+        fig_path, fig_extension, f'std_dev_iat_by_can_id_{fname}')
     plt.savefig(fig_name_f)
     plt.close()
 
