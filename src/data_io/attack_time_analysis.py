@@ -21,7 +21,7 @@ The goal is to produce visualizations that summarize:
 
 import sys
 from pathlib import Path
-
+import json
 from pydantic import BaseModel
 
 import numpy as np
@@ -46,28 +46,45 @@ class GeneralInfo(BaseModel):
     n_can_id: int
 
 
+class AttackInfo(BaseModel):
+    """Info about the attack"""
+    n_attack: int
+    ratio_per_file: float
+    frequency: float
+    n_effected_cans: int
+    ratio_effected_cans: float
+
+
 class AttackTypeTimeAnalyzer:
     """Check the files based on their attack types"""
     def __init__(self, log: logger.logging.Logger) -> None:
         self.log = log
-        self._msg: str = ''
+        self._msg: str = ""
 
-    def time_analyzer(self, attack: str, df: pd.DataFrame) -> None:
+    def time_analyzer(self, attack_scenario: str, df: pd.DataFrame) -> None:
         """Analyzing one by one"""
         total_rows: int = df['n_rows'].sum()
-        self._msg += f"{attack}: Contains in total '{total_rows}' rows:\n"
+        self._msg += \
+            f"{attack_scenario}: Contains in total '{total_rows}' rows:\n"
 
         for _, row in df.iterrows():
             df = pd.read_parquet(row['path'])
             df = self.adjust_columns(df)
+
             info: GeneralInfo = self.general_info(row, df)
-            self.msg_general(info)
+            self._msg += json.dumps(info.model_dump(mode='json'), indent=4)
+            self._msg += '\n'
+
             iat_summary: pd.DataFrame = self.iat_per_can(df)
             self.msg_iat(iat_summary)
             self._msg += plot_iat_summary(iat_summary=iat_summary,
                                           n_top_ids=15,
                                           fname=row['path'].name.split('.')[0])
-            self._msg += '\n'
+
+            attack_info: AttackInfo = self.attack_info(df, info)
+            self._msg += json.dumps(attack_info.model_dump(), indent=4)
+
+            self._msg += '\n' + "*" * 45 + '\n'
 
         self.log.info(self._msg)
 
@@ -95,17 +112,21 @@ class AttackTypeTimeAnalyzer:
                            n_rows=row['n_rows']
                            )
 
-    def msg_general(self, info: GeneralInfo) -> None:
-        """Log the summary"""
-        self._msg += (
-            f"\tPath: {info.path}\n"
-            f"\t\tInitial time: {info.init_time}\n"
-            f"\t\tfinal_time: {info.final_time}\n"
-            f"\t\tduration: {info.duration}\n"
-            f"\t\tNumber of rows: {info.n_rows}\n"
-            f"\t\tAverage message per second: {info.avg_msg_sec: .3f}\n"
-            f"\t\tNumber of unique CAN id: {info.n_can_id}\n"
-            )
+    def attack_info(self, df: pd.DataFrame, info: GeneralInfo) -> AttackInfo:
+        """Analysing the attack frequency"""
+        df_attack = df[df['attack'] == 1]
+        n_attack = len(df_attack)
+        ratio_per_file = n_attack / info.n_rows
+        frequency = n_attack / info.duration
+        n_effected_cans = df_attack['can_id'].nunique()
+
+        ratio_effected_cans = n_effected_cans / info.n_can_id
+        return AttackInfo(n_attack=n_attack,
+                          ratio_per_file=ratio_per_file,
+                          frequency=frequency,
+                          n_effected_cans=n_effected_cans,
+                          ratio_effected_cans=ratio_effected_cans,
+                          )
 
     def iat_per_can(self, df: pd.DataFrame) -> pd.DataFrame:
         """Calculate Inter-Arrival Time (IAT) per can_id"""
