@@ -119,8 +119,8 @@ class AttackTypeTimeAnalyzer:
         ratio_per_file = n_attack / info.n_rows
         frequency = n_attack / info.duration
         n_effected_cans = df_attack['can_id'].nunique()
-
         ratio_effected_cans = n_effected_cans / info.n_can_id
+        del df
         return AttackInfo(n_attack=n_attack,
                           ratio_per_file=ratio_per_file,
                           frequency=frequency,
