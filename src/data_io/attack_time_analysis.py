@@ -30,10 +30,12 @@ import matplotlib.pyplot as plt
 try:
     from ..utils import logger
     from schemas import GeneralInfo, AttackInfo
+    from iat_analysis import IATAnalysis
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.utils import logger
     from src.data_io.schemas import GeneralInfo, AttackInfo
+    from src.data_io.iat_analysis import IATAnalysis
 
 
 class AttackTypeTimeAnalyzer:
@@ -49,6 +51,7 @@ class AttackTypeTimeAnalyzer:
             f"{attack_scenario}: Contains in total '{total_rows}' rows:\n"
 
         for _, row in df.iterrows():
+            fname = row['path'].name.split('.')[0]
             df = pd.read_parquet(row['path'])
             df = self.adjust_columns(df)
 
@@ -60,14 +63,28 @@ class AttackTypeTimeAnalyzer:
             self.msg_iat(iat_summary)
             self._msg += plot_iat_summary(iat_summary=iat_summary,
                                           n_top_ids=15,
-                                          fname=row['path'].name.split('.')[0])
+                                          fname=fname)
 
             attack_info: AttackInfo = self.attack_info(df, info)
             self._msg += json.dumps(attack_info.model_dump(), indent=4)
 
-            self._msg += '\n' + "*" * 45 + '\n'
+            self.iat_analyzer(df, iat_summary, attack_info, fname)
+
+            self._msg += '\n' + "=" * 75 + '\n\n'
 
         self.log.info(self._msg)
+
+    def iat_analyzer(self, df: pd.DataFrame, iat_summary: pd.DataFrame,
+                     attack_info: AttackInfo, fname: str,
+                     attack_threshold: int = 5) -> None:
+        """
+        Applying analysis to IAT when the number of affeced
+        can_id is lower than attack_thershold
+        """
+        if attack_info.n_effected_cans < attack_threshold:
+            iat = IATAnalysis(attack_info, fname)
+            iat.analyze_iat(df=df, iat_summary=iat_summary)
+            self._msg += iat.msg
 
     def adjust_columns(self, df: pd.DataFrame) -> pd.DataFrame:
         """rename and update the columns for the analyzing"""
