@@ -22,7 +22,6 @@ The goal is to produce visualizations that summarize:
 import sys
 from pathlib import Path
 import json
-from pydantic import BaseModel
 
 import numpy as np
 import pandas as pd
@@ -30,29 +29,11 @@ import matplotlib.pyplot as plt
 
 try:
     from ..utils import logger
+    from schemas import GeneralInfo, AttackInfo
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.utils import logger
-
-
-class GeneralInfo(BaseModel):
-    """General setting for each path"""
-    path: Path
-    init_time: float
-    final_time: float
-    duration: float
-    n_rows: int
-    avg_msg_sec: float
-    n_can_id: int
-
-
-class AttackInfo(BaseModel):
-    """Info about the attack"""
-    n_attack: int
-    ratio_per_file: float
-    frequency: float
-    n_effected_cans: int
-    ratio_effected_cans: float
+    from src.data_io.schemas import GeneralInfo, AttackInfo
 
 
 class AttackTypeTimeAnalyzer:
