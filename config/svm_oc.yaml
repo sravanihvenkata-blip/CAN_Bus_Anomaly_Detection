@@ -15,6 +15,7 @@ data:
 # One-Class SVM
 # -----------------------------------------
 
+sample_size: 10000
 model:
   name: "one_class_svm"
   kernel: "rbf"          # Nonlinear boundary — essential for CAN-bus patterns
