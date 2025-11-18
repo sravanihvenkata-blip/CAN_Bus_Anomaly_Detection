@@ -23,6 +23,75 @@ except ImportError:
 BASE_DIR: Path = Path(__file__).resolve().parents[2]
 
 
+class OneClassSVM:
+    """Applying One-Class SVM on the data"""
+    def __init__(self, cfg: dict[str, Any], log: logger.logging.Logger
+                 ) -> None:
+        self.cfg = cfg
+        self.log = log
+
+    def model_svm(self, train: pd.DataFrame, test: pd.DataFrame) -> None:
+        """Apply the SVM model on the data"""
+        self.train_model(train)
+
+    def train_model(self, train: pd.DataFrame) -> None:
+        """
+        Check the data for the SVM
+        Since in SVM the train only happen on the attck-free
+        data, the data should be checked
+        """
+        attack_free_train: pd.DataFrame = self._select_attack_free(train)
+        attack_free_train = self._drop_nan_rows(attack_free_train)
+        attack_free_train = self._hex_to_int(attack_free_train)
+        train_window: list[pd.DataFrame] = \
+            self._apply_windowing(attack_free_train)
+
+    def _select_attack_free(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Check the data and return only attack-free rows"""
+        msg = f"The Shape of train data is {df.shape}\n"
+        upper_range: int = self.cfg.get('sample_size', 10000)
+        attack_free_df = df[df['attack'] == 0][: upper_range]
+        msg += f"The shape of the attack-free-df is: {attack_free_df.shape}"
+        self.log.info(msg)
+        return attack_free_df
+
+    def _drop_nan_rows(self, df: pd.DataFrame) -> pd.DataFrame:
+        """drop the rows with Nan in selected columns"""
+        return df.dropna(subset=['timestamp', 'attack', 'dlc'],
+                         ignore_index=True)
+
+    def _hex_to_int(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Convert the data? columns to int from hex"""
+        cols = [f'data{x}' for x in range(7)]
+        for col in cols:
+            df[col] = df[col].apply(
+                lambda x: int(x, 16) if isinstance(x, str) else 0)
+        return df
+
+    def _apply_windowing(self, df: pd.DataFrame) -> list[pd.DataFrame]:
+        """
+        Slice the dataframe into sliding windows defined in config:
+        - window_size (number of rows per window)
+        - step_size  (how many rows to move forward)
+
+        Returns:
+            A list of DataFrames, each representing one window.
+            Each window contains raw CAN rows (no features yet).
+        """
+        window_size = int(self.cfg['windowing']['window_size'])
+        step_size = int(self.cfg['windowing']['step_size'])
+
+        windows = []
+        end = len(df)
+
+        windows = [
+            df.iloc[i:i + window_size]
+            for i in range(0, end - window_size + 1, step_size)
+        ]
+
+        return windows
+
+
 def get_data(data_cfg: dict[str, Any], log: logger.logging.Logger
              ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Get the data and return them"""
@@ -78,8 +147,10 @@ def main(log: logger.logging.Logger, cfg_src: Path) -> None:
         log=log, required_keys=required_keys, f_name=str(cfg_src))
     log.info('Configurations for SVM:\n' + json.dumps(cfg, indent=4))
     test, train = get_data(data_cfg=cfg['data'], log=log)
-    log_data_info('test', test, log)
     log_data_info('train', train, log)
+    log_data_info('test', test, log)
+    svm = OneClassSVM(cfg=cfg, log=log)
+    svm.model_svm(train=train, test=test)
 
 
 if __name__ == '__main__':
