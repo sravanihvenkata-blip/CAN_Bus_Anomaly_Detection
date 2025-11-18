@@ -1,0 +1,54 @@
+# =========================================
+# Modeling configuration - One-Class SVM
+# =========================================
+
+# -----------------------------------------
+# Data input configuration
+# -----------------------------------------
+data:
+  base_path: "data/combined"
+  test: "can_test_dataset_combined"
+  train: "can_train_dataset_combined"
+  data_format: "parquet"
+
+# -----------------------------------------
+# One-Class SVM
+# -----------------------------------------
+
+model:
+  name: "one_class_svm"
+  kernel: "rbf"          # Nonlinear boundary — essential for CAN-bus patterns
+  gamma: "scale"         # Auto: 1 / (n_features * X.var). Good starting point.
+  nu: 0.05               # Allow 5% of training samples to be considered anomalies
+  tol: 1e-3              # Convergence tolerance
+  max_iter: -1           # -1 = no limit (safe for small-feature SVM)
+
+features:
+  feature_set:
+    - "iat_stats"        # Δt mean, std, min, max
+    - "payload_entropy"  # Essential for fuzzy attacks
+    - "can_id_freq"      # Captures DoS CAN-ID repetition patterns
+    - "autocorr_strength"
+  scaling: "standard"    # SVM needs standardized features
+
+windowing:
+  window_size: 100        # Size of sliding window
+  step_size: 20           # Overlap between windows
+
+evaluation:
+  contamination_test: 0.10   # Expected anomaly ratio in test set
+  metrics:
+    - "precision"
+    - "recall"
+    - "f1"
+    - "roc_auc"
+
+# -----------------------------------------
+# Output paths
+# -----------------------------------------
+
+out_paths:
+  model_save_path: "models/one_class_svm.pkl"
+  results_path: "reports/modeling_results"
+  figure_path: "reports/figures/modeling"
+  fig_format: "jpeg"
