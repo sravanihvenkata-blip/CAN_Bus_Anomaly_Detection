@@ -44,8 +44,9 @@ class OneClassSVM:
         attack_free_train = self._drop_nan_rows(attack_free_train)
         attack_free_train = self._hex_to_int(attack_free_train)
         attack_free_train = self._reduce_timestamp(attack_free_train)
+        train_df: pd.DataFrame = self._drop_extra_cols(attack_free_train)
         train_window: list[pd.DataFrame] = \
-            self._apply_windowing(attack_free_train)
+            self._apply_windowing(train_df)
 
     def _select_attack_free(self, df: pd.DataFrame) -> pd.DataFrame:
         """Check the data and return only attack-free rows"""
@@ -74,6 +75,13 @@ class OneClassSVM:
         df = df.sort_values(by=['timestamp'])
         df['delta_t'] = df['timestamp'].diff()
         df['time'] = df['timestamp'] - df['timestamp'].iloc[0]
+        return df
+
+    def _drop_extra_cols(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Drop extra columns"""
+        keep_cols: list[str] = self.cfg['main_columns']
+        df = df.drop(
+            columns=[item for item in df.columns if item not in keep_cols])
         return df
 
     def _apply_windowing(self, df: pd.DataFrame) -> list[pd.DataFrame]:
