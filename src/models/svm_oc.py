@@ -43,6 +43,7 @@ class OneClassSVM:
         attack_free_train: pd.DataFrame = self._select_attack_free(train)
         attack_free_train = self._drop_nan_rows(attack_free_train)
         attack_free_train = self._hex_to_int(attack_free_train)
+        attack_free_train = self._reduce_timestamp(attack_free_train)
         train_window: list[pd.DataFrame] = \
             self._apply_windowing(attack_free_train)
 
@@ -66,6 +67,13 @@ class OneClassSVM:
         for col in cols:
             df[col] = df[col].apply(
                 lambda x: int(x, 16) if isinstance(x, str) else 0)
+        return df
+
+    def _reduce_timestamp(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Reduce the timestamp and add diff"""
+        df = df.sort_values(by=['timestamp'])
+        df['delta_t'] = df['timestamp'].diff()
+        df['time'] = df['timestamp'] - df['timestamp'].iloc[0]
         return df
 
     def _apply_windowing(self, df: pd.DataFrame) -> list[pd.DataFrame]:
