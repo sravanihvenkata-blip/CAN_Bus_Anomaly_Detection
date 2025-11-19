@@ -45,8 +45,7 @@ class OneClassSVM:
         attack_free_train = self._hex_to_int(attack_free_train)
         attack_free_train = self._reduce_timestamp(attack_free_train)
         train_df: pd.DataFrame = self._drop_extra_cols(attack_free_train)
-        train_window: list[pd.DataFrame] = \
-            self._apply_windowing(train_df)
+        train_window: list[pd.DataFrame] = self._apply_windowing(train_df)
 
     def _select_attack_free(self, df: pd.DataFrame) -> pd.DataFrame:
         """Check the data and return only attack-free rows"""
