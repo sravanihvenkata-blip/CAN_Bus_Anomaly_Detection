@@ -10,15 +10,21 @@ import json
 from io import StringIO
 import numpy as np
 import pandas as pd
+
+from sklearn.preprocessing import StandardScaler
+import joblib
+
 import matplotlib.pyplot as plt
 
 try:
     from ..utils import logger
     from ..utils import config_loader
+    from svm_oc_features import FeaturesFeedSVM
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.utils import logger
     from src.utils import config_loader
+    from src.models.svm_oc_features import FeaturesFeedSVM
 
 BASE_DIR: Path = Path(__file__).resolve().parents[2]
 
@@ -46,6 +52,26 @@ class OneClassSVM:
         attack_free_train = self._reduce_timestamp(attack_free_train)
         train_df: pd.DataFrame = self._drop_extra_cols(attack_free_train)
         train_window: list[pd.DataFrame] = self._apply_windowing(train_df)
+        feat_vectors: pd.DataFrame = self.get_features(windows=train_window)
+        scaled_train: np.ndarray = self.scale_features(feat_vectors)
+
+    def get_features(self, windows: list[pd.DataFrame]) -> pd.DataFrame:
+        """Compute the features"""
+        feat = FeaturesFeedSVM(cfg=self.cfg)
+        feat_vectors: list[dict[str, int | np.int64 | float | np.float64]] = []
+        for df in windows:
+            feat_vectors.append(feat.extract_features(df))
+        return pd.DataFrame(feat_vectors)
+
+    def scale_features(self, features: pd.DataFrame) -> np.ndarray:
+        """
+        Fit StandardScaler on training features and transform them.
+        Save the scaler for inference.
+        """
+        scaler = StandardScaler()
+        scaled = scaler.fit_transform(features)
+
+        return scaled
 
     def _select_attack_free(self, df: pd.DataFrame) -> pd.DataFrame:
         """Check the data and return only attack-free rows"""
