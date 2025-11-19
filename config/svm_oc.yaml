@@ -16,6 +16,23 @@ data:
 # -----------------------------------------
 
 sample_size: 10000
+
+main_columns:
+  - can_id
+  - attack
+  - label
+  - data7
+  - data6
+  - data5
+  - data4
+  - data3
+  - data2
+  - data1
+  - data0
+  - dlc
+  - delta_t
+  - time
+
 model:
   name: "one_class_svm"
   kernel: "rbf"          # Nonlinear boundary — essential for CAN-bus patterns
