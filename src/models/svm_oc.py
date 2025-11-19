@@ -29,7 +29,7 @@ except ImportError:
 BASE_DIR: Path = Path(__file__).resolve().parents[2]
 
 
-class OneClassSVM:
+class SVMOCModel:
     """Applying One-Class SVM on the data"""
     def __init__(self, cfg: dict[str, Any], log: logger.logging.Logger
                  ) -> None:
@@ -191,7 +191,7 @@ def main(log: logger.logging.Logger, cfg_src: Path) -> None:
     test, train = get_data(data_cfg=cfg['data'], log=log)
     log_data_info('train', train, log)
     log_data_info('test', test, log)
-    svm = OneClassSVM(cfg=cfg, log=log)
+    svm = SVMOCModel(cfg=cfg, log=log)
     svm.model_svm(train=train, test=test)
 
 
