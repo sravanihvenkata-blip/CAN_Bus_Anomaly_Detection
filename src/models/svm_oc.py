@@ -64,10 +64,11 @@ class OneClassSVM:
 
     def _hex_to_int(self, df: pd.DataFrame) -> pd.DataFrame:
         """Convert the data? columns to int from hex"""
-        cols = [f'data{x}' for x in range(7)]
+        cols = [f'data{x}' for x in range(8)]
         for col in cols:
             df[col] = df[col].apply(
-                lambda x: int(x, 16) if isinstance(x, str) else 0)
+                lambda x: int(x, 16) if isinstance(x, str)
+                and x is not None else 0)
         return df
 
     def _reduce_timestamp(self, df: pd.DataFrame) -> pd.DataFrame:
