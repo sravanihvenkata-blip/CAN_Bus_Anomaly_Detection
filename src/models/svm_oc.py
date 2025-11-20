@@ -8,11 +8,17 @@ from typing import Any
 from pathlib import Path
 import json
 from io import StringIO
+from pydantic import BaseModel, ConfigDict
 import numpy as np
 import pandas as pd
 
 from sklearn.svm import OneClassSVM
 from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import (accuracy_score,
+                             precision_score,
+                             recall_score,
+                             f1_score,
+                             confusion_matrix)
 import joblib
 
 import matplotlib.pyplot as plt
@@ -30,6 +36,16 @@ except ImportError:
 BASE_DIR: Path = Path(__file__).resolve().parents[2]
 
 
+class Metrics(BaseModel):
+    """Metrics of the model"""
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+    accuracy: float
+    precision: float | np.ndarray
+    recall: float | np.ndarray
+    f1: float | np.ndarray
+    cm: np.ndarray
+
+
 class SVMOCModel:
     """Applying One-Class SVM on the data"""
     def __init__(self, cfg: dict[str, Any], log: logger.logging.Logger
@@ -42,6 +58,11 @@ class SVMOCModel:
     def model_svm(self, train: pd.DataFrame, test: pd.DataFrame) -> None:
         """Apply the SVM model on the data"""
         self.train_model(train)
+
+        if self.model:
+            self.evaluate_model(test)
+        else:
+            self.log.error("Model not trained, skipping evaluation.")
 
     def train_model(self, train: pd.DataFrame) -> None:
         """
@@ -76,8 +97,8 @@ class SVMOCModel:
         Save the scaler for inference.
         """
         if do_train:
-            scaler = StandardScaler()
-            scaled = scaler.fit_transform(features)
+            self.scaler = StandardScaler()
+            scaled = self.scaler.fit_transform(features)
             self.log.info("StandardScaler fitted and saved")
         else:
             if self.scaler is None:
@@ -108,6 +129,80 @@ class SVMOCModel:
         joblib.dump(self.model, model_path)
 
         self.log.info(f"SVM model saved to {model_path}")
+
+    def evaluate_model(self, test: pd.DataFrame) -> None:
+        """
+        Pre-process test data, predict, calculate metrics,
+        and report results.
+        """
+        msg = self._raw_test_statistic(test)
+        msg += '\n\t- Statistics of the predictions:\n'
+        test_processed = test.copy()
+        test_processed = self._drop_nan_rows(test_processed)
+        test_processed = self._hex_to_int(test_processed)
+        test_processed = self._reduce_timestamp(test_processed)
+
+        test_window: list[pd.DataFrame] = self._apply_windowing(test_processed)
+
+        feat_vectors_test: pd.DataFrame = \
+            self.get_features(windows=test_window)
+
+        window_labels = [
+            1 if (w['attack'] == 1).any() else 0 for w in test_window]
+
+        y_true = np.array(window_labels)
+
+        scaled_test: np.ndarray = self.scale_features(
+            feat_vectors_test, do_train=False)
+
+        predictions_svm = self.model.predict(scaled_test)
+
+        y_pred = np.where(predictions_svm == 1, 0, 1)
+
+        if len(y_true) != len(y_pred):
+            min_len = min(len(y_true), len(y_pred))
+            y_true = y_true[:min_len]
+            y_pred = y_pred[:min_len]
+            msg += (f"\t\tLabel count ({len(y_true)}) and Prediction "
+                    f"count ({len(y_pred)}) mismatch. Truncating.")
+        metrics = Metrics(
+            accuracy = float(accuracy_score(y_true, y_pred)),
+            precision = float(precision_score(y_true, y_pred, zero_division=0)
+                              ),
+            recall = float(recall_score(y_true, y_pred, zero_division=0)),
+            f1 = float(f1_score(y_true, y_pred, zero_division=0)),
+            cm = confusion_matrix(y_true, y_pred))
+
+        cm_md = pd.DataFrame(metrics.cm,
+                             index=['True Normal (0)', 'True Attack (1)'],
+                             columns=['Pred Normal (0)', 'Pred Attack (1)']
+                             ).to_markdown()
+        msg += (
+            "\t\tOC-SVM Evaluation Results\n"
+            f"\t\tAccuracy: {metrics.accuracy:.4f}\n"
+            f"\t\tPrecision: {metrics.precision:.4f}\n"
+            f"\t\tRecall: {metrics.recall:.4f}\n"
+            f"\t\tF1-Score: {metrics.f1:.4f}\n"
+            "\n\t\t\tConfusion Matrix (True vs Predicted):\n"
+            f"{cm_md}"
+            f"\n{''.join(['*']*80)}\n"
+        )
+        self.log.info(msg)
+
+    def _raw_test_statistic(self, test: pd.DataFrame) -> str:
+        """Compute the raw info about the test dataframe"""
+        df_len = len(test)
+        n_attack: int = test['attack'].nunique()
+        attacks_label: np.ndarray = test['attack'].unique()
+        n_per_attack: pd.Series = test['attack'].value_counts()
+        ratio_per_attack: pd.Series = n_per_attack / n_per_attack.sum()
+        return ("Statistics of raw test about the attack column:\n"
+               f"\t\tTotal number of rows: {df_len}\n"
+               f"\t\tNumber of unique attack: {n_attack}\n"
+               f"\t\tUnique types of the attacks: {attacks_label}\n"
+               f"\t\tNumber of each attack: {n_per_attack.to_dict()}\n"
+               f"\t\tRatio of each attack: {ratio_per_attack.to_dict()}\n"
+               )
 
     def _select_attack_free(self, df: pd.DataFrame) -> pd.DataFrame:
         """Check the data and return only attack-free rows"""
