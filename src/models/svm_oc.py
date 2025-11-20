@@ -11,6 +11,7 @@ from io import StringIO
 import numpy as np
 import pandas as pd
 
+from sklearn.svm import OneClassSVM
 from sklearn.preprocessing import StandardScaler
 import joblib
 
@@ -35,6 +36,8 @@ class SVMOCModel:
                  ) -> None:
         self.cfg = cfg
         self.log = log
+        self.model: OneClassSVM
+        self.scaler: StandardScaler | None = None
 
     def model_svm(self, train: pd.DataFrame, test: pd.DataFrame) -> None:
         """Apply the SVM model on the data"""
@@ -54,6 +57,8 @@ class SVMOCModel:
         train_window: list[pd.DataFrame] = self._apply_windowing(train_df)
         feat_vectors: pd.DataFrame = self.get_features(windows=train_window)
         scaled_train: np.ndarray = self.scale_features(feat_vectors)
+        # Fit model on attack-free, scaled windows
+        self.fit_svm_model(scaled_train=scaled_train)
 
     def get_features(self, windows: list[pd.DataFrame]) -> pd.DataFrame:
         """Compute the features"""
@@ -72,6 +77,28 @@ class SVMOCModel:
         scaled = scaler.fit_transform(features)
 
         return scaled
+
+    def fit_svm_model(self, scaled_train: np.ndarray) -> None:
+        """Fit the One-Class SVM model and save it."""
+
+        model_cfg = self.cfg["model"]
+
+        self.model = OneClassSVM(
+            kernel=model_cfg["kernel"],
+            nu=model_cfg["nu"],
+            gamma=model_cfg["gamma"],
+            tol=float(model_cfg["tol"]),
+            max_iter=model_cfg["max_iter"]
+        )
+
+        self.model.fit(scaled_train)
+        self.log.info("One-Class SVM model trained successfully.")
+
+        base_dir: Path = Path(__file__).resolve().parents[2]
+        model_path = base_dir / self.cfg["out_paths"]["model_save_path"]
+        joblib.dump(self.model, model_path)
+
+        self.log.info(f"SVM model saved to {model_path}")
 
     def _select_attack_free(self, df: pd.DataFrame) -> pd.DataFrame:
         """Check the data and return only attack-free rows"""
