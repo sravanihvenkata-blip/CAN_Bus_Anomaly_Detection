@@ -56,7 +56,8 @@ class SVMOCModel:
         train_df: pd.DataFrame = self._drop_extra_cols(attack_free_train)
         train_window: list[pd.DataFrame] = self._apply_windowing(train_df)
         feat_vectors: pd.DataFrame = self.get_features(windows=train_window)
-        scaled_train: np.ndarray = self.scale_features(feat_vectors)
+        scaled_train: np.ndarray = self.scale_features(
+            feat_vectors, do_train=True)
         # Fit model on attack-free, scaled windows
         self.fit_svm_model(scaled_train=scaled_train)
 
@@ -68,13 +69,21 @@ class SVMOCModel:
             feat_vectors.append(feat.extract_features(df))
         return pd.DataFrame(feat_vectors)
 
-    def scale_features(self, features: pd.DataFrame) -> np.ndarray:
+    def scale_features(self, features: pd.DataFrame, do_train: bool = True
+                       ) -> np.ndarray:
         """
         Fit StandardScaler on training features and transform them.
         Save the scaler for inference.
         """
-        scaler = StandardScaler()
-        scaled = scaler.fit_transform(features)
+        if do_train:
+            scaler = StandardScaler()
+            scaled = scaler.fit_transform(features)
+            self.log.info("StandardScaler fitted and saved")
+        else:
+            if self.scaler is None:
+                self.log.error("Scaler not fitted! Cannot transform test data")
+                raise ValueError("Scaler not fitted. Must train first.")
+            scaled = self.scaler.transform(features)
 
         return scaled
 
