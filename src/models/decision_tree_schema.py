@@ -1,0 +1,63 @@
+"""Schema for the decision tree model"""
+
+from pathlib import Path
+from pydantic import BaseModel, ConfigDict, Field
+
+import numpy as np
+
+
+class Metrics(BaseModel):
+    """Metrics of the model"""
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+    accuracy: float
+    precision: float | np.ndarray
+    recall: float | np.ndarray
+    f1: float | np.ndarray
+    confusion_matrix: np.ndarray
+
+
+class Evaluation(BaseModel):
+    """Supervised evaluation metrics"""
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+    test_split_ratio: float
+    shuffle: bool
+    stratify: bool
+    metrics: list[str] = Field(default_factory=list)
+
+
+class Features(BaseModel):
+    """Feature engineering configuration"""
+    features: list[str] = Field(default_factory=list)
+
+
+class Model(BaseModel):
+    """Decision Tree model configuration"""
+    name: str
+    criterion: str
+    max_depth: None | float
+    min_samples_split: int
+    min_samples_leaf: int
+    max_features: None | float
+    random_state: int
+
+
+class InputData(BaseModel):
+    """Data input configuration"""
+    base_path: Path
+    data_format: str
+    sets: list[Path] = Field(default_factory=list)
+    test: list[Path] = Field(default_factory=list)
+    train: list[Path] = Field(default_factory=list)
+
+
+class MainColumns(BaseModel):
+    """olumns to keep from the raw CAN data"""
+    main_columns: list[str] = Field(default_factory=list)
+
+
+class OutPuts(BaseModel):
+    """Output paths"""
+    model_save_path: Path
+    results_path: Path
+    figure_path: Path
+    fig_format: str

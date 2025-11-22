@@ -1,0 +1,86 @@
+# =========================================
+# Modeling configuration - Decision Tree
+# =========================================
+
+# -----------------------------------------
+# Data input configuration
+# -----------------------------------------
+data:
+  base_path: "data/processed"
+  sets:
+    - set01
+  test:
+      - test_01
+  train:
+    - "train_01"
+  data_format: "parquet"
+
+# -----------------------------------------
+# Sampling (optional)
+# -----------------------------------------
+sample_size: 200000
+
+# -----------------------------------------
+# Columns to keep from the raw CAN data
+# -----------------------------------------
+main_columns:
+  - can_id
+  - attack
+  - label
+  - data7
+  - data6
+  - data5
+  - data4
+  - data3
+  - data2
+  - data1
+  - data0
+  - dlc
+  - delta_t
+  - time
+
+# -----------------------------------------
+# Decision Tree model configuration
+# -----------------------------------------
+model:
+  name: "decision_tree"
+  criterion: "gini"
+  max_depth: null          # Allow full tree growth (prune later if needed)
+  min_samples_split: 2
+  min_samples_leaf: 1
+  max_features: null
+  random_state: 42
+
+# -----------------------------------------
+# Feature engineering configuration
+# -----------------------------------------
+features:
+  - delta_t
+  - can_id_prev1
+  - can_id_prev2
+  - can_id_prev3
+  - payload_bytes
+  - dlc
+
+# -----------------------------------------
+# Supervised evaluation metrics
+# -----------------------------------------
+evaluation:
+  test_split_ratio: 0.25
+  shuffle: true
+  stratify: true
+  metrics:
+    - precision
+    - recall
+    - f1
+    - accuracy
+    - confusion_matrix
+
+# -----------------------------------------
+# Output paths
+# -----------------------------------------
+out_paths:
+  model_save_path: "models/decision_tree.pkl"
+  results_path: "reports/modeling_results"
+  figure_path: "reports/figures/modeling"
+  fig_format: "jpeg"
