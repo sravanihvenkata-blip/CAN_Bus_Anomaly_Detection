@@ -7,8 +7,7 @@ import sys
 from typing import Any
 from pathlib import Path
 import json
-from pydantic import BaseModel, ConfigDict, Field
-from dataclasses import dataclass
+from pydantic import BaseModel
 import numpy as np
 import pandas as pd
 
@@ -25,12 +24,14 @@ try:
     from ..utils import config_loader
     from decision_tree_schema import \
         Metrics, Evaluation, Features, Model, InputData, MainColumns, OutPuts
+    from can_data import CANDataCatalog, classify_from_path
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.utils import logger
     from src.utils import config_loader
     from src.models.decision_tree_schema import \
         Metrics, Evaluation, Features, Model, InputData, MainColumns, OutPuts
+    from src.models.can_data import CANDataCatalog, classify_from_path
 
 
 BASE_DIR: Path = Path(__file__).resolve().parents[2]
@@ -55,11 +56,21 @@ class CanBusDTree:
 
     def model_decision_tree(self) -> None:
         """Call all"""
-        self.get_data(self.cfg.data)
+        self.get_data_info()
 
-    def get_data(self, data_cfg: InputData) -> None:
-        """Get the data"""
-        print(data_cfg)
+    def get_data_info(self) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """Use can_data module to retrieve train/test file lists."""
+        catalog = CANDataCatalog(self.cfg.data, BASE_DIR)
+
+        train_files = catalog.get_train_files()
+        test_files = catalog.get_test_files()
+
+        self.log.info(f"Found {len(train_files)} train files.")
+        self.log.info(f"Found {len(test_files)} test files.")
+        train_df: pd.DataFrame = classify_from_path(train_files, self.log)
+        test_df: pd.DataFrame = classify_from_path(test_files, self.log)
+
+        return train_df, test_df
 
 
 def set_cfg(cfg_dict: dict[str, Any]) -> Cfg:
@@ -90,9 +101,11 @@ def main(cfg_file: str, log: logger.logging.Logger) -> None:
     required_key = [
         'data', 'main_columns', 'model', 'features', 'evaluation', 'out_paths'
         ]
-    cfg: dict[str, Any] = config_loader.get_config(
+    cfg_raw: dict[str, Any] = config_loader.get_config(
         log=log, required_keys=required_key, f_name=cfg_file)
-    print(set_cfg(cfg))
+    cfg: Cfg = set_cfg(cfg_raw)
+    dt_modeling = CanBusDTree(cfg=cfg, log=log)
+    dt_modeling.model_decision_tree()
 
 
 if __name__ == '__main__':
