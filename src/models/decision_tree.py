@@ -10,7 +10,7 @@ import multiprocessing as mp
 from pydantic import BaseModel
 import numpy as np
 import pandas as pd
-
+from sklearn.tree import DecisionTreeClassifier
 from sklearn.metrics import (accuracy_score,
                              precision_score,
                              recall_score,
@@ -57,7 +57,33 @@ class CanBusDTree:
     def model_decision_tree(self) -> None:
         """Call all"""
         train_file_df, test_file_df = self.get_data_info()
-        df_train: pd.DataFrame = self.train_model(train_file_df)
+        train_df: pd.DataFrame = self.combine_train_datasets(train_file_df)
+        self.train(train_df)
+
+    def train(self, train_df: pd.DataFrame) -> Any:
+        """Train the decision tree model"""
+
+        x_train: pd.DataFrame = train_df.drop(columns=['attack'])
+        y_train: pd.Series = train_df['attack']
+
+        dt_model = DecisionTreeClassifier(
+            max_depth=self.cfg.model.max_depth,
+            min_samples_split=self.cfg.model.min_samples_split,
+            min_samples_leaf=self.cfg.model.min_samples_leaf,
+            random_state=self.cfg.model.random_state,
+            criterion=self.cfg.model.criterion
+        )
+
+        self.log.info("Training Decision Tree model...")
+        dt_model.fit(x_train, y_train)
+        self.log.info("Training completed.")
+
+        model_path = BASE_DIR / self.cfg.out_paths.model_save_path
+        model_path.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(dt_model, model_path)
+        self.log.info(f"Model saved to {model_path}")
+
+        return dt_model
 
     def get_data_info(self) -> tuple[pd.DataFrame, pd.DataFrame]:
         """Use can_data module to retrieve train/test file lists."""
@@ -73,7 +99,8 @@ class CanBusDTree:
 
         return train_file_df, test_file_df
 
-    def train_model(self, train_file_df: pd.DataFrame) -> pd.DataFrame:
+    def combine_train_datasets(self, train_file_df: pd.DataFrame
+                               ) -> pd.DataFrame:
         """combine all the train data sets"""
         dfs: list[pd.DataFrame] = []
         features: list[str] = list(self.cfg.features.features)
@@ -101,7 +128,7 @@ class CanBusDTree:
     def split_payload_chunk(self, df_i: pd.DataFrame) -> pd.DataFrame:
         """
         Fast vectorized split of data_field into data0..data7,
-        slicing from the RIGHT, with correct DLC calculation.
+        slicing from the RIGHT, with DLC calculation.
         """
 
         df = df_i.copy()
