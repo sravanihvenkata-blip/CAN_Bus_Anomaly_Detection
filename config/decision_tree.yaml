@@ -56,11 +56,21 @@ model:
 # -----------------------------------------
 features:
   - delta_t
+  - can_id
   - can_id_prev1
   - can_id_prev2
   - can_id_prev3
-  - payload_bytes
   - dlc
+  - attack
+  - data7
+  - data6
+  - data5
+  - data4
+  - data3
+  - data2
+  - data1
+  - data0
+  - time
 
 # -----------------------------------------
 # Supervised evaluation metrics
