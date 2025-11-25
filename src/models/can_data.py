@@ -23,7 +23,7 @@ import pandas as pd
 try:
     from ..utils import config_loader as cfg_loader
     from ..utils import logger
-    from ensemble_learning_schema import InputData
+    from .ensemble_learning_schema import InputData
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.utils import config_loader as cfg_loader
@@ -47,6 +47,11 @@ class CANDataCatalog:
         return list(Path(dir_path).glob(ext))
 
     def get_train_files(self):
+        """
+        Docstring für get_train_files
+
+        :param self: Beschreibung
+        """
         files = []
         for set_name in self.sets:
             set_path = self.base_path / set_name
@@ -55,6 +60,11 @@ class CANDataCatalog:
         return files
 
     def get_test_files(self):
+        """
+        Docstring für get_test_files
+
+        :param self: Beschreibung
+        """
         files = []
         for set_name in self.sets:
             set_path = self.base_path / set_name

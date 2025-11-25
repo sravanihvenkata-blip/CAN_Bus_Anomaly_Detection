@@ -3,6 +3,7 @@ Applying Decision Tree supervised ML on the Anomaly Attack
 data.
 """
 import sys
+import json
 from typing import Any
 from pathlib import Path
 import numpy as np
@@ -121,6 +122,7 @@ def main(cfg_file: str, log: logger.logging.Logger) -> None:
         'evaluation', 'out_paths']
     cfg_raw: dict[str, Any] = config_loader.get_config(
         log=log, required_keys=required_key, f_name=cfg_file)
+    log.info(json.dumps(cfg_raw, indent=4))
     cfg: Cfg = set_cfg(cfg_raw)
     dt_modeling = CanBusEnsembleDetector(cfg=cfg, log=log)
     dt_modeling.model_decision_tree()

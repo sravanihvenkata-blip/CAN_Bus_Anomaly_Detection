@@ -58,7 +58,11 @@ class PipelineCanBus:
         self.log.info(f"Found {len(train_files)} train files.")
         self.log.info(f"Found {len(test_files)} test files.")
         train_file_df: pd.DataFrame = classify_from_path(train_files, self.log)
+        self.log.info('trian files:\n' + train_file_df.sort_values(
+            by=['data_label']).to_markdown())
         test_file_df: pd.DataFrame = classify_from_path(test_files, self.log)
+        self.log.info('test files:\n' + test_file_df.sort_values(
+            by=['data_label']).to_markdown())
 
         return train_file_df, test_file_df
 
