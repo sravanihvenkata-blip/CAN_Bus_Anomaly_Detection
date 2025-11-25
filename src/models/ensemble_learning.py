@@ -7,25 +7,24 @@ from typing import Any
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from sklearn.tree import DecisionTreeClassifier
-from sklearn.metrics import classification_report
-from sklearn.utils.class_weight import compute_class_weight
-import joblib
-
+from sklearn.tree import DecisionTreeClassifier  # type: ignore
+from sklearn.metrics import classification_report  # type: ignore
+from sklearn.utils.class_weight import compute_class_weight  # type: ignore
+import joblib  # type: ignore
 
 try:
     from ..utils import logger
     from ..utils import config_loader
-    from ensemble_learning_schema import \
-        Metrics, Evaluation, Features, Model, InputData, MainColumns, \
+    from .ensemble_learning_schema import \
+        Evaluation, Features, Model, InputData, MainColumns, \
         OutPuts, Cfg
-    from pipeline_ensemble import PipelineCanBus
+    from .pipeline_ensemble import PipelineCanBus
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.utils import logger
     from src.utils import config_loader
     from src.models.ensemble_learning_schema import \
-        Metrics, Evaluation, Features, Model, InputData, MainColumns, \
+        Evaluation, Features, Model, InputData, MainColumns, \
         OutPuts, Cfg
     from src.models.pipeline_ensemble import PipelineCanBus
 
@@ -72,8 +71,8 @@ class CanBusEnsembleDetector:
             )
 
         dt_model = DecisionTreeClassifier(
-            criterion=self.cfg.model.criterion,
-            max_depth=self.cfg.model.max_depth,
+            criterion=self.cfg.model.criterion,  # type: ignore
+            max_depth=self.cfg.model.max_depth,  # type: ignore
             min_samples_split=self.cfg.model.min_samples_split,
             min_samples_leaf=self.cfg.model.min_samples_leaf,
             random_state=self.cfg.model.random_state,
