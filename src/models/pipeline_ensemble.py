@@ -12,12 +12,12 @@ import pandas as pd
 
 try:
     from ..utils import logger
-    from .decision_tree_schema import Cfg
+    from .ensemble_learning_schema import Cfg
     from .can_data import CANDataCatalog, classify_from_path
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.utils import logger
-    from src.models.decision_tree_schema import Cfg
+    from src.models.ensemble_learning_schema import Cfg
     from src.models.can_data import CANDataCatalog, classify_from_path
 
 

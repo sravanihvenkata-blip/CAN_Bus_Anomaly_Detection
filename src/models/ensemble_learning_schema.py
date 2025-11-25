@@ -61,3 +61,13 @@ class OutPuts(BaseModel):
     results_path: Path
     figure_path: Path
     fig_format: str
+
+
+class Cfg(BaseModel):
+    """Configuration of the model"""
+    data: InputData
+    model: Model
+    features: Features
+    out_paths: OutPuts
+    main_columns: MainColumns
+    evaluation: Evaluation

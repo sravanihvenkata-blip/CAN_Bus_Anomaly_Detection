@@ -16,7 +16,7 @@ import joblib
 try:
     from ..utils import logger
     from ..utils import config_loader
-    from decision_tree_schema import \
+    from ensemble_learning_schema import \
         Metrics, Evaluation, Features, Model, InputData, MainColumns, \
         OutPuts, Cfg
     from pipeline_ensemble import PipelineCanBus
@@ -24,7 +24,7 @@ except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.utils import logger
     from src.utils import config_loader
-    from src.models.decision_tree_schema import \
+    from src.models.ensemble_learning_schema import \
         Metrics, Evaluation, Features, Model, InputData, MainColumns, \
         OutPuts, Cfg
     from src.models.pipeline_ensemble import PipelineCanBus
@@ -33,7 +33,7 @@ except ImportError:
 BASE_DIR: Path = Path(__file__).resolve().parents[2]
 
 
-class CanBusDTree:
+class CanBusEnsembleDetector:
     """Apply Decision tree on the data"""
     def __init__(self, cfg: Cfg, log: logger.logging.Logger
                  ) -> None:
@@ -123,11 +123,11 @@ def main(cfg_file: str, log: logger.logging.Logger) -> None:
     cfg_raw: dict[str, Any] = config_loader.get_config(
         log=log, required_keys=required_key, f_name=cfg_file)
     cfg: Cfg = set_cfg(cfg_raw)
-    dt_modeling = CanBusDTree(cfg=cfg, log=log)
+    dt_modeling = CanBusEnsembleDetector(cfg=cfg, log=log)
     dt_modeling.model_decision_tree()
 
 
 if __name__ == '__main__':
-    main(
-        cfg_file='decision_tree', log=logger.setup_logger('decision_tree.log')
-        )
+    main(cfg_file='ensemble_learning',
+         log=logger.setup_logger('ensemble_learning.log')
+         )
