@@ -73,8 +73,7 @@ class PipelineCanBus:
         for _, row in all_file_df.iterrows():
             df = pd.read_parquet(row['path'])
             df = df.rename(columns={'arbitration_id': 'can_id'})
-            df['delta_t'] = df['timestamp'] - df['timestamp'].iloc[0]
-            df['time'] = df['timestamp'].diff()
+            df['delta_t'] = df['timestamp'].diff()
             df = self.split_payload_parallel(df)
 
             df = self.get_prev_canid(df)
@@ -144,7 +143,7 @@ class PipelineCanBus:
         Compute can_id_prev1, prev2, prev3 per file (must be
         done before concatenation)."""
 
-        df = df.sort_values("time")
+        df = df.sort_values("timestamp")
         df["can_id"] = df["can_id"].apply(lambda x: int(str(x), 16))
         df["can_id_prev1"] = df["can_id"].shift(1).fillna(-1).astype(int)
         df["can_id_prev2"] = df["can_id"].shift(2).fillna(-1).astype(int)
