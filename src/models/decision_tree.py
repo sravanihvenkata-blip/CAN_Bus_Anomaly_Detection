@@ -3,7 +3,6 @@ Applying Decision Tree supervised ML on the Anomaly Attack
 data.
 """
 import sys
-import json
 from typing import Any
 from pathlib import Path
 import multiprocessing as mp
@@ -11,11 +10,8 @@ from pydantic import BaseModel
 import numpy as np
 import pandas as pd
 from sklearn.tree import DecisionTreeClassifier
-from sklearn.metrics import (accuracy_score,
-                             precision_score,
-                             recall_score,
-                             f1_score,
-                             confusion_matrix)
+from sklearn.metrics import classification_report
+from sklearn.utils.class_weight import compute_class_weight
 import joblib
 
 
@@ -57,22 +53,41 @@ class CanBusDTree:
     def model_decision_tree(self) -> None:
         """Call all"""
         train_file_df, test_file_df = self.get_data_info()
-        train_df: pd.DataFrame = self.combine_train_datasets(train_file_df)
-        self.train(train_df)
+        train_df: pd.DataFrame = self.prepare_datasets(train_file_df)
+        dt_model = self.fit_decision_tree(train_df)
+        test_df: pd.DataFrame = self.prepare_datasets(test_file_df)
+        self.evaluate_decision_tree(test_df, dt_model)
 
-    def train(self, train_df: pd.DataFrame) -> Any:
+    def evaluate_decision_tree(self, test_df: pd.DataFrame, model) -> None:
+        """Evaluate the model"""
+        x_test = test_df.drop(columns=['attack'])
+        y_test = test_df['attack']
+
+        y_pred = model.predict(x_test)
+        report = classification_report(y_test, y_pred)
+        msg: str = f"Metrics from Decision Tree ML model:\n{report}"
+        self.log.info(msg)
+
+    def fit_decision_tree(self, train_df: pd.DataFrame) -> Any:
         """Train the decision tree model"""
 
         x_train: pd.DataFrame = train_df.drop(columns=['attack'])
         y_train: pd.Series = train_df['attack']
 
+        weights = compute_class_weight(
+            class_weight="balanced",
+            classes=np.unique(y_train),
+            y=y_train
+            )
+
         dt_model = DecisionTreeClassifier(
+            criterion=self.cfg.model.criterion,
             max_depth=self.cfg.model.max_depth,
             min_samples_split=self.cfg.model.min_samples_split,
             min_samples_leaf=self.cfg.model.min_samples_leaf,
             random_state=self.cfg.model.random_state,
-            criterion=self.cfg.model.criterion
-        )
+            class_weight={0: weights[0], 1: weights[1]}
+            )
 
         self.log.info("Training Decision Tree model...")
         dt_model.fit(x_train, y_train)
@@ -99,12 +114,11 @@ class CanBusDTree:
 
         return train_file_df, test_file_df
 
-    def combine_train_datasets(self, train_file_df: pd.DataFrame
-                               ) -> pd.DataFrame:
+    def prepare_datasets(self, all_file_df: pd.DataFrame) -> pd.DataFrame:
         """combine all the train data sets"""
         dfs: list[pd.DataFrame] = []
         features: list[str] = list(self.cfg.features.features)
-        for _, row in train_file_df.iterrows():
+        for _, row in all_file_df.iterrows():
             df = pd.read_parquet(row['path'])
             df = df.rename(columns={'arbitration_id': 'can_id'})
             df['delta_t'] = df['timestamp'] - df['timestamp'].iloc[0]
