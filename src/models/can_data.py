@@ -23,12 +23,12 @@ import pandas as pd
 try:
     from ..utils import config_loader as cfg_loader
     from ..utils import logger
-    from decision_tree_schema import InputData
+    from ensemble_learning_schema import InputData
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from src.utils import config_loader as cfg_loader
     from src.utils import logger
-    from src.models.decision_tree_schema import InputData
+    from src.models.ensemble_learning_schema import InputData
 
 
 class CANDataCatalog:

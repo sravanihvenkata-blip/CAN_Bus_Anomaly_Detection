@@ -30,7 +30,7 @@ class Features(BaseModel):
     features: list[str] = Field(default_factory=list)
 
 
-class Model(BaseModel):
+class DecisionTree(BaseModel):
     """Decision Tree model configuration"""
     name: str
     criterion: str
@@ -66,7 +66,7 @@ class OutPuts(BaseModel):
 class Cfg(BaseModel):
     """Configuration of the model"""
     data: InputData
-    model: Model
+    decision_tree: DecisionTree
     features: Features
     out_paths: OutPuts
     main_columns: MainColumns

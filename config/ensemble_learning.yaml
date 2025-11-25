@@ -42,10 +42,10 @@ main_columns:
 # -----------------------------------------
 # Decision Tree model configuration
 # -----------------------------------------
-model:
+decision_tree:
   name: "decision_tree"
   criterion: "gini"
-  max_depth: null          # Allow full tree growth (prune later if needed)
+  max_depth: null
   min_samples_split: 2
   min_samples_leaf: 1
   max_features: null

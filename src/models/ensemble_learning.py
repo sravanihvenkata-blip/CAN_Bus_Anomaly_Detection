@@ -16,7 +16,7 @@ try:
     from ..utils import logger
     from ..utils import config_loader
     from .ensemble_learning_schema import \
-        Evaluation, Features, Model, InputData, MainColumns, \
+        Evaluation, Features, DecisionTree, InputData, MainColumns, \
         OutPuts, Cfg
     from .pipeline_ensemble import PipelineCanBus
 except ImportError:
@@ -24,7 +24,7 @@ except ImportError:
     from src.utils import logger
     from src.utils import config_loader
     from src.models.ensemble_learning_schema import \
-        Evaluation, Features, Model, InputData, MainColumns, \
+        Evaluation, Features, DecisionTree, InputData, MainColumns, \
         OutPuts, Cfg
     from src.models.pipeline_ensemble import PipelineCanBus
 
@@ -71,11 +71,11 @@ class CanBusEnsembleDetector:
             )
 
         dt_model = DecisionTreeClassifier(
-            criterion=self.cfg.model.criterion,  # type: ignore
-            max_depth=self.cfg.model.max_depth,  # type: ignore
-            min_samples_split=self.cfg.model.min_samples_split,
-            min_samples_leaf=self.cfg.model.min_samples_leaf,
-            random_state=self.cfg.model.random_state,
+            criterion=self.cfg.decision_tree.criterion,  # type: ignore
+            max_depth=self.cfg.decision_tree.max_depth,  # type: ignore
+            min_samples_split=self.cfg.decision_tree.min_samples_split,
+            min_samples_leaf=self.cfg.decision_tree.min_samples_leaf,
+            random_state=self.cfg.decision_tree.random_state,
             class_weight={0: weights[0], 1: weights[1]}
             )
 
@@ -98,7 +98,7 @@ def set_cfg(cfg_dict: dict[str, Any]) -> Cfg:
     """
     # Build each section explicitly
     data = InputData(**cfg_dict["data"])
-    model = Model(**cfg_dict["model"])
+    decision_tree = DecisionTree(**cfg_dict["decision_tree"])
     features = Features(features=cfg_dict["features"])
     evaluation = Evaluation(**cfg_dict["evaluation"])
     out_paths = OutPuts(**cfg_dict["out_paths"])
@@ -106,7 +106,7 @@ def set_cfg(cfg_dict: dict[str, Any]) -> Cfg:
 
     return Cfg(
         data=data,
-        model=model,
+        decision_tree=decision_tree,
         features=features,
         evaluation=evaluation,
         out_paths=out_paths,
@@ -117,8 +117,8 @@ def set_cfg(cfg_dict: dict[str, Any]) -> Cfg:
 def main(cfg_file: str, log: logger.logging.Logger) -> None:
     """Self explanetory"""
     required_key = [
-        'data', 'main_columns', 'model', 'features', 'evaluation', 'out_paths'
-        ]
+        'data', 'main_columns', 'decision_tree', 'features',
+        'evaluation', 'out_paths']
     cfg_raw: dict[str, Any] = config_loader.get_config(
         log=log, required_keys=required_key, f_name=cfg_file)
     cfg: Cfg = set_cfg(cfg_raw)
