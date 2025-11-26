@@ -74,9 +74,12 @@ class PipelineCanBus:
             df = pd.read_parquet(row['path'])
             df = df.rename(columns={'arbitration_id': 'can_id'})
             df['delta_t'] = df['timestamp'].diff()
-            df = self.split_payload_parallel(df)
 
+            df = self.split_payload_parallel(df)
             df = self.get_prev_canid(df)
+            df = self.add_can_id_frequency(df)
+            df = self.add_iat_std(df)
+
             df["set"] = row.set
             df["scenario_category"] = row.category
             df["vehicle_type"] = row.vehicle
@@ -89,6 +92,43 @@ class PipelineCanBus:
             dfs.append(df)
 
         return pd.concat(dfs)
+
+    def add_can_id_frequency(self, df_i: pd.DataFrame, window: int = 50
+                             ) -> pd.DataFrame:
+        """
+        Add rolling frequency of each CAN ID in the last
+        `window` messages.
+        Uses min_periods=1 so early rows are valid.
+        """
+        df = df_i.copy()
+        df["can_id_freq"] = (
+            df.
+            groupby("can_id")["can_id"]
+            .transform(
+                lambda x: x.rolling(window=window, min_periods=1).count())
+        )
+        return df
+
+    def add_iat_std(self, df_i: pd.DataFrame, window: int = 50
+                    ) -> pd.DataFrame:
+        """
+        Add rolling standard deviation of inter-arrival times
+        (IAT-STD).
+        This detects subtle timing changes in RPM-like attacks.
+        """
+        df = df_i.copy()
+
+        if "delta_t" not in df.columns:
+            df["delta_t"] = df["timestamp"].diff()
+
+        df["iat_std"] = (
+            df["delta_t"]
+            .rolling(window=window, min_periods=1)
+            .std()
+            .fillna(0)
+        )
+
+        return df
 
     def split_payload_chunk(self, df_i: pd.DataFrame) -> pd.DataFrame:
         """
