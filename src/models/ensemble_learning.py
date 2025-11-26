@@ -33,21 +33,13 @@ except ImportError:
 BASE_DIR: Path = Path(__file__).resolve().parents[2]
 
 
-class CanBusEnsembleDetector:
-    """Apply Decision tree on the data"""
-    def __init__(self, cfg: Cfg, log: logger.logging.Logger
-                 ) -> None:
+class DecisionBranch:
+    """
+    Apply decision tree on the data
+    """
+    def __init__(self, cfg: Cfg) -> None:
         self.cfg = cfg
-        self.log = log
-
-    def model_decision_tree(self) -> None:
-        """Call all"""
-        pipe = PipelineCanBus(self.cfg, BASE_DIR, self.log)
-        train_file_df, test_file_df = pipe.get_data_info()
-        train_df: pd.DataFrame = pipe.prepare_datasets(train_file_df)
-        dt_model = self.fit_decision_tree(train_df)
-        test_df: pd.DataFrame = pipe.prepare_datasets(test_file_df)
-        self.evaluate_decision_tree(test_df, dt_model)
+        self.msg: str = ''
 
     def evaluate_decision_tree(self, test_df: pd.DataFrame, model) -> None:
         """Evaluate the model"""
@@ -56,8 +48,7 @@ class CanBusEnsembleDetector:
 
         y_pred = model.predict(x_test)
         report = classification_report(y_test, y_pred)
-        msg: str = f"Metrics from Decision Tree ML model:\n{report}"
-        self.log.info(msg)
+        self.msg += f"\tMetrics from Decision Tree ML model:\n{report}\n"
 
     def fit_decision_tree(self, train_df: pd.DataFrame) -> Any:
         """Train the decision tree model"""
@@ -80,16 +71,49 @@ class CanBusEnsembleDetector:
             class_weight={0: weights[0], 1: weights[1]}
             )
 
-        self.log.info("Training Decision Tree model...")
+        self.msg += "\tTraining Decision Tree model...\n"
         dt_model.fit(x_train, y_train)
-        self.log.info("Training completed.")
+        self.msg += "\tTraining completed.\n"
 
         model_path = BASE_DIR / self.cfg.out_paths.model_save_path
         model_path.parent.mkdir(parents=True, exist_ok=True)
         joblib.dump(dt_model, model_path)
-        self.log.info(f"Model saved to {model_path}")
+        self.msg += f"\tModel saved to {model_path}\n"
 
         return dt_model
+
+
+class CanBusEnsembleDetector:
+    """Apply Decision tree on the data"""
+    def __init__(self, cfg: Cfg, log: logger.logging.Logger
+                 ) -> None:
+        self.cfg = cfg
+        self.log = log
+
+    def execute_ensembles_models(self) -> None:
+        """Call all"""
+        pipe = PipelineCanBus(self.cfg, BASE_DIR, self.log)
+
+        train_file_df, test_file_df = pipe.get_data_info()
+        train_file_df = train_file_df[train_file_df['data_label'] == 'dos']
+        test_file_df = test_file_df[test_file_df['data_label'] == 'dos']
+
+        msg = (
+            f'\tAttcks in "train" sample:\n{train_file_df['data_label']}\n'
+            f'\tAttcks in "test" sample:\n{test_file_df['data_label']}\n')
+        self.log.info(msg)
+
+        train_df: pd.DataFrame = pipe.prepare_datasets(train_file_df)
+        test_df: pd.DataFrame = pipe.prepare_datasets(test_file_df)
+        self.make_decisions(test_df=test_df, train_df=train_df)
+
+    def make_decisions(self, train_df: pd.DataFrame, test_df: pd.DataFrame
+                       ) -> None:
+        """Apply the Decision Tree on the data"""
+        decision_branch = DecisionBranch(self.cfg)
+        dt_model = decision_branch.fit_decision_tree(train_df)
+        decision_branch.evaluate_decision_tree(test_df, dt_model)
+        self.log.info(decision_branch.msg)
 
 
 def set_cfg(cfg_dict: dict[str, Any]) -> Cfg:
@@ -125,7 +149,7 @@ def main(cfg_file: str, log: logger.logging.Logger) -> None:
     log.info(json.dumps(cfg_raw, indent=4))
     cfg: Cfg = set_cfg(cfg_raw)
     dt_modeling = CanBusEnsembleDetector(cfg=cfg, log=log)
-    dt_modeling.model_decision_tree()
+    dt_modeling.execute_ensembles_models()
 
 
 if __name__ == '__main__':
