@@ -6,11 +6,9 @@ import sys
 import json
 from typing import Any
 from pathlib import Path
-import numpy as np
 import pandas as pd
 from sklearn.tree import DecisionTreeClassifier  # type: ignore
 from sklearn.metrics import classification_report  # type: ignore
-from sklearn.utils.class_weight import compute_class_weight  # type: ignore
 import joblib  # type: ignore
 
 try:
