@@ -37,6 +37,7 @@ main_columns:
   - data0
   - dlc
   - delta_t
+  - data_label
 
 # -----------------------------------------
 # Decision Tree model configuration
@@ -59,7 +60,6 @@ features:
   - can_id_prev2
   - can_id_prev3
   - dlc
-  - attack
   - data7
   - data6
   - data5
@@ -69,6 +69,8 @@ features:
   - data1
   - data0
   - delta_t
+  - can_id_freq
+  - iat_std
 
 # -----------------------------------------
 # Supervised evaluation metrics
