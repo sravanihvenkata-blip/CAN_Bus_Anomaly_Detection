@@ -69,7 +69,6 @@ class PipelineCanBus:
     def prepare_datasets(self, all_file_df: pd.DataFrame) -> pd.DataFrame:
         """combine all the train data sets"""
         dfs: list[pd.DataFrame] = []
-        features: list[str] = list(self.cfg.features.features)
         for _, row in all_file_df.iterrows():
             df = pd.read_parquet(row['path'])
             df = df.rename(columns={'arbitration_id': 'can_id'})
@@ -86,14 +85,13 @@ class PipelineCanBus:
             df["attack_scenario"] = row.attack_scenario
             df["data_label"] = row.data_label
             df["file_attack"] = row.attack
-            df = df[features]
             df = df.dropna(axis=1, how='all')
             df = df.dropna(axis=0, ignore_index=True)
             dfs.append(df)
 
         return pd.concat(dfs)
 
-    def add_can_id_frequency(self, df_i: pd.DataFrame, window: int = 50
+    def add_can_id_frequency(self, df_i: pd.DataFrame, window: int = 100
                              ) -> pd.DataFrame:
         """
         Add rolling frequency of each CAN ID in the last
@@ -109,7 +107,7 @@ class PipelineCanBus:
         )
         return df
 
-    def add_iat_std(self, df_i: pd.DataFrame, window: int = 50
+    def add_iat_std(self, df_i: pd.DataFrame, window: int = 100
                     ) -> pd.DataFrame:
         """
         Add rolling standard deviation of inter-arrival times
@@ -126,7 +124,13 @@ class PipelineCanBus:
             .rolling(window=window, min_periods=1)
             .std()
             .fillna(0)
-        )
+            )
+        df["iat_mean"] = (
+            df["delta_t"]
+            .rolling(window=window, min_periods=1)
+            .mean()
+            .fillna(0)
+            )
 
         return df
 
@@ -139,8 +143,15 @@ class PipelineCanBus:
         df = df_i.copy()
 
         df["data_field"] = df["data_field"].astype(str)
-
         data_cols = [f"data{i}" for i in range(8)]
+
+        df["data_field"] = \
+            df["data_field"].str.replace(r"[^0-9a-fA-F]", "", regex=True)
+
+        max_length = df["data_field"].str.len().max()
+        if max_length < 16:
+            df["data_field"] = df["data_field"].str.pad(
+                16, side="left", fillchar="0")
 
         for i in reversed(range(8)):
             start = -2 * (i + 1)
@@ -152,12 +163,10 @@ class PipelineCanBus:
         for col in data_cols:
             df[col] = df[col].apply(
                 lambda x: int(x, 16)
-                if isinstance(x, str) and len(x) == 2 else np.nan
-            )
+                if isinstance(x, str)
+                and len(x) == 2
+                else 0)
             df[col] = df[col].astype('Int64')
-
-        df[data_cols] = df[data_cols].replace(r'^\s*$', np.nan, regex=True)
-        df[data_cols] = df[data_cols].fillna(0)
 
         df = df.drop(columns=["data_field"])
 

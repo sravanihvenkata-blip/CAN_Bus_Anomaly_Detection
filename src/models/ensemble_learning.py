@@ -35,52 +35,65 @@ BASE_DIR: Path = Path(__file__).resolve().parents[2]
 
 class DecisionBranch:
     """
-    Apply decision tree on the data
+    Apply decision tree on the data.
+    Ensures correct separation of features and labels.
     """
     def __init__(self, cfg: Cfg) -> None:
         self.cfg = cfg
-        self.msg: str = ''
-
-    def evaluate_decision_tree(self, test_df: pd.DataFrame, model) -> None:
-        """Evaluate the model"""
-        x_test = test_df.drop(columns=['attack'])
-        y_test = test_df['attack']
-
-        y_pred = model.predict(x_test)
-        report = classification_report(y_test, y_pred)
-        self.msg += f"\tMetrics from Decision Tree ML model:\n{report}\n"
+        self.msg: str = ""
 
     def fit_decision_tree(self, train_df: pd.DataFrame) -> Any:
-        """Train the decision tree model"""
+        """Train the decision tree model."""
 
-        x_train: pd.DataFrame = train_df.drop(columns=['attack'])
-        y_train: pd.Series = train_df['attack']
+        # Feature columns come from YAML (but without 'attack')
+        feature_cols = self.cfg.features.features
 
-        weights = compute_class_weight(
-            class_weight="balanced",
-            classes=np.unique(y_train),
-            y=y_train
-            )
+        # Ensure label exists
+        if "attack" not in train_df.columns:
+            raise ValueError("train_df MUST contain an 'attack' column.")
+
+        x_train = train_df[feature_cols]
+        y_train = train_df["attack"]
+
+        class_counts = y_train.value_counts()
+        weight_for_0 = 1.0 / class_counts[0]
+        weight_for_1 = 1.0 / class_counts[1]
 
         dt_model = DecisionTreeClassifier(
             criterion=self.cfg.decision_tree.criterion,  # type: ignore
             max_depth=self.cfg.decision_tree.max_depth,  # type: ignore
             min_samples_split=self.cfg.decision_tree.min_samples_split,
-            min_samples_leaf=self.cfg.decision_tree.min_samples_leaf,
+            min_samples_leaf=max(self.cfg.decision_tree.min_samples_leaf, 50),
             random_state=self.cfg.decision_tree.random_state,
-            class_weight={0: weights[0], 1: weights[1]}
-            )
+            class_weight={0: weight_for_0, 1: weight_for_1}
+        )
 
-        self.msg += "\tTraining Decision Tree model...\n"
+        self.msg = "\tTraining Decision Tree model...\n"
         dt_model.fit(x_train, y_train)
         self.msg += "\tTraining completed.\n"
 
+        # Save model
         model_path = BASE_DIR / self.cfg.out_paths.model_save_path
         model_path.parent.mkdir(parents=True, exist_ok=True)
         joblib.dump(dt_model, model_path)
         self.msg += f"\tModel saved to {model_path}\n"
 
         return dt_model
+
+    def evaluate_decision_tree(self, test_df: pd.DataFrame, model) -> None:
+        """Evaluate the model on a full dataframe."""
+
+        feature_cols = self.cfg.features.features
+
+        # As before, full df contains label
+        x_test = test_df[feature_cols]
+        y_test = test_df["attack"]
+
+        y_pred = model.predict(x_test)
+        report = classification_report(y_test, y_pred)
+
+        self.msg = f"\tMetrics from Decision Tree ML model:\n{report}\n"
+
 
 
 class CanBusEnsembleDetector:
@@ -95,8 +108,6 @@ class CanBusEnsembleDetector:
         pipe = PipelineCanBus(self.cfg, BASE_DIR, self.log)
 
         train_file_df, test_file_df = pipe.get_data_info()
-        train_file_df = train_file_df[train_file_df['data_label'] == 'dos']
-        test_file_df = test_file_df[test_file_df['data_label'] == 'dos']
 
         msg = (
             f'\tAttcks in "train" sample:\n{train_file_df['data_label']}\n'
@@ -111,9 +122,13 @@ class CanBusEnsembleDetector:
                        ) -> None:
         """Apply the Decision Tree on the data"""
         decision_branch = DecisionBranch(self.cfg)
+
         dt_model = decision_branch.fit_decision_tree(train_df)
-        decision_branch.evaluate_decision_tree(test_df, dt_model)
-        self.log.info(decision_branch.msg)
+
+        for label, group_df in test_df.groupby('data_label'):
+            decision_branch.evaluate_decision_tree(group_df, dt_model)
+            self.log.info(
+                f"\tEvaluating on attack type: {label}\n{decision_branch.msg}")
 
 
 def set_cfg(cfg_dict: dict[str, Any]) -> Cfg:
