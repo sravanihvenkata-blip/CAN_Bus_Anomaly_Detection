@@ -50,12 +50,10 @@ class DecisionBranch:
         if "attack" not in train_df.columns:
             raise ValueError("train_df MUST contain an 'attack' column.")
 
-        x_train = train_df[feature_cols]
-        y_train = train_df["attack"]
+        x_train: pd.DataFrame = train_df[feature_cols]
+        y_train: pd.Series = train_df["attack"]
 
-        class_counts = y_train.value_counts()
-        weight_for_0 = 1.0 / class_counts[0]
-        weight_for_1 = 1.0 / class_counts[1]
+        class_weights: dict[int, float] = self._calculate_class_weight(y_train)
 
         dt_model = DecisionTreeClassifier(
             criterion=self.cfg.decision_tree.criterion,  # type: ignore
@@ -63,7 +61,7 @@ class DecisionBranch:
             min_samples_split=self.cfg.decision_tree.min_samples_split,
             min_samples_leaf=max(self.cfg.decision_tree.min_samples_leaf, 50),
             random_state=self.cfg.decision_tree.random_state,
-            class_weight={0: weight_for_0, 1: weight_for_1}
+            class_weight=class_weights
         )
 
         self.msg = "\tTraining Decision Tree model...\n"
@@ -78,6 +76,23 @@ class DecisionBranch:
 
         return dt_model
 
+    def _calculate_class_weight(self, y_train: pd.Series) -> dict[int, float]:
+        class_counts = y_train.value_counts()
+        n_samples = len(y_train)
+        n_classes = len(class_counts)
+
+        weight_for_0 = n_samples / (n_classes * class_counts[0])
+        weight_for_1 = n_samples / (n_classes * class_counts[1])
+
+        minority_class_boost = 5.0
+
+        class_weights = {
+            0: weight_for_0,
+            1: weight_for_1 * minority_class_boost
+        }
+
+        return class_weights
+
     def evaluate_decision_tree(self, test_df: pd.DataFrame, model) -> None:
         """Evaluate the model on a full dataframe."""
 
@@ -91,7 +106,6 @@ class DecisionBranch:
         report = classification_report(y_test, y_pred)
 
         self.msg = f"\tMetrics from Decision Tree ML model:\n{report}\n"
-
 
 
 class CanBusEnsembleDetector:
