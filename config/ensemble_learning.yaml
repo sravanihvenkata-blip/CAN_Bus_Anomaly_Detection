@@ -45,11 +45,30 @@ main_columns:
 decision_tree:
   name: "decision_tree"
   criterion: "gini"
-  max_depth: null
+  max_depth: 16
   min_samples_split: 2
-  min_samples_leaf: 1
+  min_samples_leaf: 100
   max_features: null
   random_state: 42
+
+# -----------------------------------------
+# XGBoost model configuration
+# -----------------------------------------
+xgboost:
+  name: "xgboost"
+  n_estimators: 100          # Number of trees.
+  max_depth: 10              # Deeper trees can learn more complex patterns.
+  learning_rate: 0.1         # Lower values prevent overfitting but require more trees.
+  subsample: 0.8             # Stochastic gradient boosting. Helps prevent overfitting.
+  colsample_bytree: 0.8      # Similar to subsample, but for features.
+  gamma: 1                   # Minimum loss reduction required to make a further split.
+  min_child_weight: 1        # Minimum sum of instance weight needed in a child.
+  random_state: 42
+   # parameter for imbalanced data!
+  scale_pos_weight: 200
+  objective: 'binary:logistic' # For binary classification.
+  eval_metric: 'logloss'     # Evaluation metric for training.
+  use_label_encoder: false    # Recommended to avoid warnings.
 
 # -----------------------------------------
 # Feature engineering configuration

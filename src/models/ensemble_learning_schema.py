@@ -34,11 +34,28 @@ class DecisionTree(BaseModel):
     """Decision Tree model configuration"""
     name: str
     criterion: str
-    max_depth: None | float
+    max_depth: None | int
     min_samples_split: int
     min_samples_leaf: int
     max_features: None | float
     random_state: int
+
+
+class XGBoostModel(BaseModel):
+    """XGBoost model configuration"""
+    name: str
+    n_estimators: int
+    max_depth: int
+    learning_rate: float
+    subsample: float
+    colsample_bytree: float
+    gamma: float
+    min_child_weight: int
+    random_state: int
+    scale_pos_weight: float
+    objective: str
+    eval_metric: str
+    use_label_encoder: bool
 
 
 class InputData(BaseModel):
@@ -67,6 +84,7 @@ class Cfg(BaseModel):
     """Configuration of the model"""
     data: InputData
     decision_tree: DecisionTree
+    xgboost: XGBoostModel
     features: Features
     out_paths: OutPuts
     main_columns: MainColumns
