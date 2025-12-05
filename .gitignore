@@ -1,5 +1,9 @@
 # User files
 *.log.*
+*.pdf
+*.Keep
+
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
