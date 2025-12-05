@@ -7,6 +7,7 @@ from enum import Enum
 import pandas as pd
 
 from models_unsupervised_hybrid import hybrid_model
+from models_unsupervised_kmean import kmean_model
 
 import streamlit as st
 
@@ -14,12 +15,16 @@ import streamlit as st
 class UnsupervisedModels(Enum):
     """Studied models"""
     HYBRID = 'Hybrid Anomaly Detection System'
+    KMEAN = 'K-Means Clustering'
     NONE = None
 
 
 def _hybrid_model(train_df: pd.DataFrame, test_df: pd.DataFrame) -> None:
     hybrid_model(train_df, test_df)
 
+
+def _kmean_model() -> None:
+    kmean_model()
 
 
 def unsupervised_models(train_df: pd.DataFrame, test_df: pd.DataFrame) -> None:
@@ -35,6 +40,7 @@ def unsupervised_models(train_df: pd.DataFrame, test_df: pd.DataFrame) -> None:
     page_handlers = {
         UnsupervisedModels.HYBRID.value: \
             lambda: _hybrid_model(train_df, test_df),
+        UnsupervisedModels.KMEAN.value: kmean_model,
     }
 
     if page in page_handlers:

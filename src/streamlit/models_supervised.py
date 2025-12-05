@@ -4,7 +4,6 @@ The superivsed models
 """
 from dataclasses import dataclass
 from enum import Enum
-from models_supervised_knn import knn_model
 
 import streamlit as st
 
@@ -14,7 +13,6 @@ class SupervisedModels(Enum):
     DT = 'Decision Tree'
     XGB = 'XGBoost'
     SVM = 'Support Vector Machines'
-    KNN = 'K-Nearest Neighbors'
     NONE = None
 
 
@@ -76,10 +74,6 @@ def _xgboost() -> None:
     }
 
 
-def _knn_model() -> None:
-    knn_model()
-
-
 def _svm() -> None:
     pages = [page.value for page in SubPages]
     page = st.radio("**SVM**",
@@ -108,7 +102,6 @@ def supervised_models() -> None:
         SupervisedModels.DT.value: _decision_tree,
         SupervisedModels.XGB.value: _xgboost,
         SupervisedModels.SVM.value: _svm,
-        SupervisedModels.KNN.value: _knn_model,
     }
     if page in page_handlers:
         page_handlers[page]()
