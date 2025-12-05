@@ -5,11 +5,9 @@ from pathlib import Path
 from enum import Enum
 import pandas as pd
 
-from models_overview_chalenges import display_models_overview, \
-    display_models_challenges_and_limitations
-from models_supervised import supervised_models
-from models_unsupervised import unsupervised_models
-from presenter import presenter
+from models_supervised import supervised_models  # type: ignore
+from models_unsupervised import unsupervised_models  # type: ignore
+from presenter import presenter  # type: ignore
 
 import streamlit as st
 

@@ -3,12 +3,10 @@ from pathlib import Path
 import pandas as pd
 
 
-from intro_overview_chalenges import display_challenges_and_limitations, \
-    display_dataset_overview
-from intro_file_selection import file_selection
-from intro_query import df_query
-from intro_visualization import visualization
-from presenter import presenter
+from intro_file_selection import file_selection  # type: ignore
+from intro_query import df_query # type: ignore
+from intro_visualization import visualization # type: ignore
+from presenter import presenter # type: ignore
 
 import streamlit as st
 
@@ -62,8 +60,6 @@ def introduction() -> None:
     _configure_page()
     _display_title()
     _intro()
-    # display_dataset_overview()
-    # display_challenges_and_limitations()
     _data_query()
 
 

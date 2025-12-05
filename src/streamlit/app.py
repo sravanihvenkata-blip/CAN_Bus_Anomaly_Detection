@@ -1,22 +1,23 @@
 """
 Streamlit app for the final presentation
 """
-import sys
+
 from pathlib import Path
 from typing import Callable
 
 import pandas as pd
-import streamlit as st
 
 from welcome import welcome
 from project_intro import project_intro
 from introduction import introduction
 from conclusion import conclusion
-from features import featuers
 from results import results
+from features import featuers
 from models import models
 
 from feature_data_loading import load_data
+
+import streamlit as st
 
 
 BASE_PATH = Path(__file__).resolve().parents[2]
@@ -46,10 +47,9 @@ def main() -> None:
     pages: dict[str, Callable] = {
         "Welcome!": welcome,
         "Project Intro": project_intro,
-        "CanBus Data": introduction,
+        "CanBus": introduction,
         "Features": lambda: featuers(train_df, test_df),
-        "Modeling": lambda: models(train_df, test_df),
-        "Results": results,
+        "Modeling & Results": lambda: models(train_df, test_df),
         "Conclusions": conclusion
     }
 

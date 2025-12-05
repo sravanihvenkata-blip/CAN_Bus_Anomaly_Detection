@@ -11,7 +11,7 @@ try:
     from .presenter import presenter  # type: ignore
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from presenter import presenter
+    from presenter import presenter  # type: ignore
 
 
 def _display_can_bus_title() -> None:

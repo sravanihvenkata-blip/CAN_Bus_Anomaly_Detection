@@ -13,9 +13,9 @@ try:
     from .presenter import presenter
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from feature_data_overview import data_overview
-    from feature_visualizing import feature_visulisation
-    from presenter import presenter
+    from feature_data_overview import data_overview  # type: ignore
+    from feature_visualizing import feature_visulisation  # type: ignore
+    from presenter import presenter  # type: ignore
 
 def _set_title() -> None:
     st.title("🔧 Feature Engineering")

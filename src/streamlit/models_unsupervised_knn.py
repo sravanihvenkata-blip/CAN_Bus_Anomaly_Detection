@@ -6,7 +6,7 @@ KNN model in unsuervised model
 from pathlib import Path
 from enum import Enum
 
-from presenter import presenter
+from presenter import presenter  # type: ignore
 
 import streamlit as st
 

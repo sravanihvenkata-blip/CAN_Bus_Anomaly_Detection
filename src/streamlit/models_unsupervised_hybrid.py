@@ -23,10 +23,10 @@ from sklearn.metrics import \
     classification_report, confusion_matrix, precision_recall_curve
 
 import matplotlib.pyplot as plt
-import seaborn as sns # type: ignore
+import seaborn as sns  # type: ignore
 
-from presenter import presenter
-from feature_engineering import feature_engineering_pipeline
+from presenter import presenter  # type: ignore
+from feature_engineering import feature_engineering_pipeline  # type: ignore
 
 import streamlit as st
 
