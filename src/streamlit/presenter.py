@@ -1,9 +1,21 @@
 """Picture presenter"""
+import random
+import string
 from pathlib import Path
 import streamlit as st
 
 
-def presenter(slides: list[Path]) -> None:
+def _gen_random_key(seed: int = 99, lenght: int = 12) -> str:
+
+    random.seed(seed)
+    charcters = string.ascii_letters
+
+    random_key = random.choices(charcters, k=lenght)
+    return ''.join(random_key)
+
+
+def presenter(slides: list[Path], ran_seed: int = 99, length: int = 12
+              ) -> None:
     """Present pictures as slide"""
     n_slide = len(slides)
 
@@ -14,11 +26,13 @@ def presenter(slides: list[Path]) -> None:
 
     with col_prev:
         if st.button("⬅️ Previous",
+                     key=_gen_random_key(seed=ran_seed, lenght=length),
                      disabled=st.session_state.current_slide == 0):
             st.session_state.current_slide -= 1
 
     with col_next:
         if st.button("Next ➡️",
+                     key=_gen_random_key(seed=ran_seed + 1, lenght=length),
                      disabled=st.session_state.current_slide == n_slide - 1):
             if st.session_state.current_slide < n_slide - 1:
                 st.session_state.current_slide += 1
@@ -31,10 +45,3 @@ def presenter(slides: list[Path]) -> None:
 
     current_slide_file = slides[st.session_state.current_slide]
     st.image(str(current_slide_file), width='content')
-
-    st.session_state.current_slide = st.slider(
-        "Or jump to slide:",
-        0,
-        n_slide - 1,
-        st.session_state.current_slide
-    )
