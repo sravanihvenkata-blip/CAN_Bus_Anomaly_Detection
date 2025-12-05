@@ -7,15 +7,13 @@ from typing import Callable
 
 import pandas as pd
 
-from welcome import welcome
-from project_intro import project_intro
-from introduction import introduction
-from conclusion import conclusion
-from results import results
-from features import featuers
-from models import models
-
-from feature_data_loading import load_data
+from welcome import welcome  # type: ignore
+from project_intro import project_intro  # type: ignore
+from introduction import introduction  # type: ignore
+from conclusion import conclusion  # type: ignore
+from feature_data_loading import load_data  # type: ignore
+from features import featuers  # type: ignore
+from models import modeller  # type: ignore
 
 import streamlit as st
 
@@ -49,7 +47,7 @@ def main() -> None:
         "Project Intro": project_intro,
         "CanBus": introduction,
         "Features": lambda: featuers(train_df, test_df),
-        "Modeling & Results": lambda: models(train_df, test_df),
+        "Modeling & Results": lambda: modeller(train_df, test_df),
         "Conclusions": conclusion
     }
 

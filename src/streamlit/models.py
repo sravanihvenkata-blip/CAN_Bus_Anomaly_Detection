@@ -62,7 +62,7 @@ def _model_selection(
         page_handlers[page]()
 
 
-def models(train_df: pd.DataFrame | None, test_df: pd.DataFrame | None
+def modeller(train_df: pd.DataFrame | None, test_df: pd.DataFrame | None
            ) -> None:
     """Model selections"""
     _configure_page()
@@ -75,4 +75,4 @@ def models(train_df: pd.DataFrame | None, test_df: pd.DataFrame | None
 
 
 if __name__ == '__main__':
-    models(None, None)
+    modeller(None, None)
