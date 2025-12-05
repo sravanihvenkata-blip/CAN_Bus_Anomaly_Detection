@@ -13,7 +13,6 @@ from typing import Any
 from enum import Enum
 import numpy as np
 import pandas as pd
-import streamlit as st
 
 from sklearn.ensemble import IsolationForest  # type: ignore
 from sklearn.neighbors import LocalOutlierFactor  # type: ignore
@@ -26,8 +25,10 @@ from sklearn.metrics import \
 import matplotlib.pyplot as plt
 import seaborn as sns # type: ignore
 
-from feature_engineering import feature_engineering_pipeline
 from presenter import presenter
+from feature_engineering import feature_engineering_pipeline
+
+import streamlit as st
 
 
 class MainPages(Enum):
@@ -36,6 +37,7 @@ class MainPages(Enum):
     FEATURE = 'Features'
     PARAM = 'Parameters'
     TRAIN = 'Training models on a subset and running detection logic...'
+    NONE = None
 
 
 FEATURES = ['can_id_dec', 'dlc', 'is_new_id', 'rolling_volatility',
@@ -225,7 +227,7 @@ def _intro() -> None:
     slides_dir = base / "slides"
 
     slide_files = sorted(list(slides_dir.glob("unsupervised-hybrid*.png")))
-    presenter(slides=slide_files)
+    presenter(slides=slide_files, ran_seed=97, length=14)
 
 
 def _feature() -> None:

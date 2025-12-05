@@ -10,23 +10,27 @@ import streamlit as st
 try:
     from .feature_data_overview import data_overview  # type: ignore
     from .feature_visualizing import feature_visulisation  # type: ignore
+    from .presenter import presenter
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from feature_data_overview import data_overview
     from feature_visualizing import feature_visulisation
-
+    from presenter import presenter
 
 def _set_title() -> None:
     st.title("🔧 Feature Engineering")
-    st.markdown("""
-    This application visualizes the **Hybrid Anomaly Detection
-     System** for CAN Bus security.
-    It detects **DoS Attacks** and **Fuzzy Attacks** using a
-     combination of:
-    1.  **Isolation Forest** (Global Outlier Detection)
-    2.  **Local Outlier Factor (LOF)** (Local Outlier Detection)
-    3.  **Heuristic Priority Logic** (New ID & Frequency Checks)
-    """)
+
+
+def _intro() -> None:
+    if 'current_slide' not in st.session_state:
+        st.session_state.current_slide = 0
+
+    base = Path(__file__).resolve().parents[0]
+
+    slides_dir = base / "slides"
+
+    slide_files = sorted(list(slides_dir.glob("feature*.png")))
+    presenter(slides=slide_files, ran_seed=23, length=21)
 
 
 class FeaturePages(Enum):
@@ -40,6 +44,8 @@ def featuers(train_df: pd.DataFrame | None, test_df: pd.DataFrame | None
              ) -> None:
     """set the feature page up"""
     _set_title()
+    _intro()
+
     pages = [page.value for page in FeaturePages]
     page = st.radio('Feature Engineering & Visualization',
                     pages,

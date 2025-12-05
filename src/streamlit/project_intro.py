@@ -31,7 +31,7 @@ def _show_presentation() -> None:
 
     slides_dir = base / "slides"
     slide_files = sorted(list(slides_dir.glob("*slides*.png")))
-    presenter(slides=slide_files)
+    presenter(slides=slide_files, ran_seed=17, length=14)
 
 
 def project_intro() -> None:

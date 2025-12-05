@@ -5,9 +5,12 @@ Unsupervised models
 
 from enum import Enum
 import pandas as pd
-import streamlit as st
 
 from models_unsupervised_hybrid import hybrid_model
+from models_unsupervised_knn import knn_model
+
+import streamlit as st
+
 
 class UnsupervisedModels(Enum):
     """Studied models"""
@@ -17,7 +20,7 @@ class UnsupervisedModels(Enum):
 
 
 def _knn_model() -> None:
-    ...
+    knn_model()
 
 
 def _hybrid_model(train_df: pd.DataFrame, test_df: pd.DataFrame) -> None:
