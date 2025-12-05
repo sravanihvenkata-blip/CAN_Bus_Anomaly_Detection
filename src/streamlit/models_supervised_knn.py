@@ -17,18 +17,13 @@ class MainPages(Enum):
     FEATURE = 'Features'
     PARAM = 'Parameters'
     TRAIN = 'Training models on a subset and running detection logic'
+    SHAP = "Value of Contribution (SHAP)"
     NONE = None
 
 
 FEATURES = ['can_id_dec', 'dlc', 'is_new_id', 'rolling_volatility',
             'zero_ratio', 'hamming_dist', 'log_iat', 'frequency_hz',
             'iat_rolling_mean_20']
-
-
-def _set_header() -> None:
-    st.header('KNN ML Anomaly Detection System')
-    st.markdown("Training models on a subset and running detection logic...")
-
 
 
 def _train_model() -> None:
@@ -57,13 +52,12 @@ def _param() -> None:
 
 def knn_model() -> None:
     """Implementing KNN model in unsupervised ML"""
-    _set_header()
     pages = [page.value for page in MainPages]
     page = st.radio('Select Page',
                     pages,
                     horizontal=True,
                     index=None,
-                    label_visibility='collapsed'
+                    label_visibility='collapsed',
                     )
 
     page_handlers = {

@@ -26,7 +26,6 @@ def _show_presentation() -> None:
     if 'current_slide' not in st.session_state:
         st.session_state.current_slide = 0
 
-    st.title("🎙️ Project Presentation")
     base = Path(__file__).resolve().parents[0]
 
     slides_dir = base / "slides"

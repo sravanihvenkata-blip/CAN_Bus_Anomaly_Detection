@@ -18,7 +18,7 @@ except ImportError:
     from presenter import presenter  # type: ignore
 
 def _set_title() -> None:
-    st.title("🔧 Feature Engineering")
+    st.title("Feature Engineering")
 
 
 def _intro() -> None:

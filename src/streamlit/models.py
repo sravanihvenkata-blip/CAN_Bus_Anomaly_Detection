@@ -14,8 +14,8 @@ import streamlit as st
 
 class MLTypes(Enum):
     """ML types"""
-    SUPERVIZ = 'Supervised ML'
-    UNSUPERVIZ = 'Unsupervised ML'
+    SUPERVIZ = 'Supervised & Semi-Supervised Approaches'
+    UNSUPERVIZ = 'Unsupervised &  Rule-Based Approaches'
     NONE = None
 
 
@@ -24,7 +24,7 @@ def _configure_page() -> None:
 
 
 def _display_title() -> None:
-    st.title("Model")
+    st.title("Machine Learning Model Approaches")
 
 
 def _intro() -> None:
@@ -47,8 +47,8 @@ def _model_selection(
                     pages,
                     key='model_page_selector',
                     horizontal=True,
-                    index=None,
                     label_visibility='collapsed',
+                    index=None,
                     )
 
     page_handlers = {
@@ -67,8 +67,6 @@ def modeller(train_df: pd.DataFrame | None, test_df: pd.DataFrame | None
     """Model selections"""
     _configure_page()
     _display_title()
-    # display_models_overview()
-    # display_models_challenges_and_limitations()
     _intro()
     st.markdown("---")
     _model_selection(train_df, test_df)

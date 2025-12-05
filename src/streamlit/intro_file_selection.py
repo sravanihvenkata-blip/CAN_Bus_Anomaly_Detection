@@ -156,7 +156,7 @@ def file_selection() -> pd.DataFrame:
     """Plot samples of the data"""
     files_df: pd.DataFrame = _mk_files_df()
 
-    st.header("File Selection")
+    st.header("Raw Data")
 
     cols = st.columns(4)
 

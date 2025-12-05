@@ -25,11 +25,11 @@ def _load_data(file_path: Path) -> pd.DataFrame:
 
 
 def _configure_page() -> None:
-    st.set_page_config(page_title="Data Introduction", page_icon=None)
+    st.set_page_config(page_title="CAN Protocol", page_icon=None)
 
 
 def _display_title() -> None:
-    st.title("Data Introduction")
+    st.title("CAN Protocol")
 
 
 def _intro() -> None:
