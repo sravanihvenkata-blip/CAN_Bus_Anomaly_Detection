@@ -53,9 +53,9 @@ def _model_selection(
 
     page_handlers = {
         MLTypes.SUPERVIZ.value: supervised_models,
-        MLTypes.UNSUPERVIZ.value: \
-            lambda: unsupervised_models(train_df, test_df) if \
-                (train_df is not None) and (test_df is not None) else None,
+        MLTypes.UNSUPERVIZ.value:
+            lambda: unsupervised_models(train_df, test_df) if
+            (train_df is not None) and (test_df is not None) else None,
     }
 
     if page in page_handlers:
@@ -63,10 +63,9 @@ def _model_selection(
 
 
 def modeller(train_df: pd.DataFrame | None, test_df: pd.DataFrame | None
-           ) -> None:
+             ) -> None:
     """Model selections"""
     _configure_page()
-    _display_title()
     _intro()
     st.markdown("---")
     _model_selection(train_df, test_df)
