@@ -28,14 +28,12 @@ def _display_title() -> None:
 
 
 def _intro() -> None:
-    if 'current_slide' not in st.session_state:
-        st.session_state.current_slide = 0
 
     base = Path(__file__).resolve().parents[0]
-
     slides_dir = base / "slides"
 
     slide_files = sorted(list(slides_dir.glob("ml-models*.png")))
+
     presenter(slides=slide_files)
 
 

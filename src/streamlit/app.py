@@ -29,7 +29,7 @@ class MainPages(Enum):
     FEATURES = "Features"
     MODELS = "Modeling & Results"
     CONCLUSION = "Conclusions"
-    CANBUS = "Appendix (CAN-Bus Protocol)"
+    CANBUS = "Appendix (CAN-Bus Data)"
 
 
 def _configure_app() -> None:

@@ -38,9 +38,9 @@ def unsupervised_models(train_df: pd.DataFrame, test_df: pd.DataFrame) -> None:
                     )
 
     page_handlers = {
-        UnsupervisedModels.HYBRID.value: \
+        UnsupervisedModels.HYBRID.value:
             lambda: _hybrid_model(train_df, test_df),
-        UnsupervisedModels.KMEAN.value: kmean_model,
+        UnsupervisedModels.KMEAN.value: _kmean_model,
     }
 
     if page in page_handlers:

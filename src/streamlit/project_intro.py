@@ -21,15 +21,13 @@ def _display_can_bus_title() -> None:
     st.markdown("---")
 
 
-def _show_presentation() -> None:
-    """Presenting the slides"""
-    if 'current_slide' not in st.session_state:
-        st.session_state.current_slide = 0
+def _intro() -> None:
 
     base = Path(__file__).resolve().parents[0]
-
     slides_dir = base / "slides"
+
     slide_files = sorted(list(slides_dir.glob("*slides*.png")))
+
     presenter(slides=slide_files, ran_seed=17, length=14)
 
 
@@ -37,7 +35,7 @@ def project_intro() -> None:
     """Welcome page"""
 
     _display_can_bus_title()
-    _show_presentation()
+    _intro()
 
 
 if __name__ == '__main__':

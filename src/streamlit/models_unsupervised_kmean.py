@@ -29,15 +29,14 @@ FEATURES = ['can_id_dec', 'dlc', 'is_new_id', 'rolling_volatility',
 def _train_model() -> None:
     pass
 
+
 def _intro() -> None:
-    if 'current_slide' not in st.session_state:
-        st.session_state.current_slide = 0
 
     base = Path(__file__).resolve().parents[0]
-
     slides_dir = base / "slides"
 
     slide_files = sorted(list(slides_dir.glob("unsupervised-knn*.png")))
+
     presenter(slides=slide_files, ran_seed=42, length=21)
 
 

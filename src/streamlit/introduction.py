@@ -2,11 +2,10 @@
 from pathlib import Path
 import pandas as pd
 
-
 from intro_file_selection import file_selection  # type: ignore
-from intro_query import df_query # type: ignore
-from intro_visualization import visualization # type: ignore
-from presenter import presenter # type: ignore
+from intro_query import df_query  # type: ignore
+from intro_visualization import visualization  # type: ignore
+from presenter import presenter  # type: ignore
 
 import streamlit as st
 
@@ -33,14 +32,12 @@ def _display_title() -> None:
 
 
 def _intro() -> None:
-    if 'current_slide' not in st.session_state:
-        st.session_state.current_slide = 0
 
     base = Path(__file__).resolve().parents[0]
-
     slides_dir = base / "slides"
 
     slide_files = sorted(list(slides_dir.glob("canbus*.png")))
+
     presenter(slides=slide_files, ran_seed=19, length=19)
 
 
