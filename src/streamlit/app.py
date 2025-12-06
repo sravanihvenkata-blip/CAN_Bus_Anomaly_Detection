@@ -1,7 +1,7 @@
 """
 Streamlit app for the final presentation
 """
-
+from enum import Enum
 from pathlib import Path
 from typing import Callable
 
@@ -20,6 +20,16 @@ import streamlit as st
 
 BASE_PATH = Path(__file__).resolve().parents[2]
 DATA_BASE_PATH = BASE_PATH / Path("data/final_dataset")
+
+
+class MainPages(Enum):
+    """Main pages of the app"""
+    WELCOME = "Welcome!"
+    PROJECT = "Project Intro"
+    FEATURES = "Features"
+    MODELS = "Modeling & Results"
+    CONCLUSION = "Conclusions"
+    CANBUS = "Appendix (CAN-Bus Protocol)"
 
 
 def _configure_app() -> None:
@@ -42,21 +52,22 @@ def main() -> None:
 
     _configure_app()
 
-    pages: dict[str, Callable] = {
-        "Welcome!": welcome,
-        "Project Intro": project_intro,
-        "CanBus": introduction,
-        "Features": lambda: featuers(train_df, test_df),
-        "Modeling & Results": lambda: modeller(train_df, test_df),
-        "Conclusions": conclusion
+    pages = [page.value for page in MainPages]
+    page = mk_pages(pages=pages)
+
+    page_handlers: dict[str, Callable] = {
+        MainPages.WELCOME.value: welcome,
+        MainPages.PROJECT.value: project_intro,
+        MainPages.FEATURES.value: lambda: featuers(train_df, test_df),
+        MainPages.MODELS.value: lambda: modeller(train_df, test_df),
+        MainPages.CONCLUSION.value: conclusion,
+        MainPages.CANBUS.value: introduction
     }
 
-    page: str = mk_pages(list(pages.keys()))
+    if page in page_handlers:
+        page_handlers[page]()
 
     st.markdown("---")
-
-    if page in pages:
-        pages[page]()
 
 
 if __name__ == '__main__':
