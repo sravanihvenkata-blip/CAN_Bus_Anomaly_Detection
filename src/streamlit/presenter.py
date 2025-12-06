@@ -19,16 +19,27 @@ def presenter(slides: list[Path], ran_seed: int = 99, length: int = 12
     """Present pictures as slide"""
     n_slide = len(slides)
 
-    if 'current_slide' not in st.session_state:
-        st.session_state.current_slide = 0
+    if n_slide == 0:
+        st.warning('There is nothing to show!')
+        return
+
+    if n_slide == 1:
+        st.image(str(slides[0]), width="stretch")
+        return
 
     col_prev, _, col_next = st.columns([1, 4, 1])
+
+    if 'current_slide' not in st.session_state:
+        st.session_state.current_slide = 0
 
     with col_prev:
         if st.button("⬅️ Previous",
                      key=_gen_random_key(seed=ran_seed, lenght=length),
                      disabled=st.session_state.current_slide == 0):
-            st.session_state.current_slide -= 1
+            if st.session_state.current_slide > 0:
+                st.session_state.current_slide -= 1
+            else:
+                st.session_state.current_slide = 0
 
     with col_next:
         if st.button("Next ➡️",
