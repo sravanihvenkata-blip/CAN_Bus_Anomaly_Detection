@@ -2,14 +2,20 @@
 The superivsed models
 
 """
-from dataclasses import dataclass
+
+import re
+from pathlib import Path
 from enum import Enum
+
+import pandas as pd
+from presenter import presenter  # type: ignore
 
 import streamlit as st
 
 
 class SupervisedModels(Enum):
     """Studied models"""
+    # INTRO = 'Introduction'
     DT = 'Decision Tree'
     XGB = 'XGBoost'
     SVM = 'Support Vector Machines'
@@ -18,7 +24,6 @@ class SupervisedModels(Enum):
 
 class SubPages(Enum):
     """sub pages for eavery main model"""
-    INTRO = 'Introduction'
     FEATURE = 'Features'
     PARAM = 'Parameters'
     TRAIN = 'Training models on a subset and running detection logic'
@@ -26,23 +31,41 @@ class SubPages(Enum):
     NONE = None
 
 
-@dataclass
-class Features:
-  can_id: str
-  can_id_prev1_3: str
-  dlc: int
-  data0_7: int
-  delta_t: float
-  can_id_freq: float
-  iat_std: float
-
 
 def _intro() -> None:
-    st.header("Background")
+
+    base = Path(__file__).resolve().parents[0]
+    slides_dir = base / "slides"
+
+    slide_files = sorted(list(slides_dir.glob("supervised*.png")))
+
+    presenter(slides=slide_files, ran_seed=377, length=17)
+
 
 
 def _dt_features() -> None:
     st.header('Selected Features')
+    st.markdown("""
+    - **CAN ID**: `can_id`, `can_id_prev1`, `can_id_prev2`, `can_id_prev3`
+    - **Time**: `timestamp`, `delta_t`, `iat_std`, `iat_mean`
+    - **Payload**: `data0` through `data7`
+    - **Frequency**: `can_id_freq`
+    - **Metadata**:
+        `set`, `scenario_category`, `vehicle_type`,
+        `attack_scenario`, `data_label`, `file_attack`
+    """)
+
+
+def _dt_params() -> None:
+    st.header('Parameters')
+    col1, col2 = st.columns(2)
+    with col1:
+        st.selectbox("Criterion", ['gini', 'entropy'], key='dt_criterion')
+        st.slider("Max Depth", 1, 20, 5, key='dt_max_depth')
+        st.slider("Min Samples Split", 2, 20, 2, key='dt_min_samples_split')
+    with col2:
+        st.slider("Min Samples Leaf", 1, 20, 1, key='dt_min_samples_leaf')
+        st.number_input("Random State", value=42, key='dt_random_state')
 
 
 def _decision_tree() -> None:
@@ -53,11 +76,15 @@ def _decision_tree() -> None:
                     key='dt_model_page',
                     horizontal=True,
                     label_visibility='collapsed',
+                    index=None,
                     )
     page_handlers = {
-        SubPages.INTRO.value: _intro,
         SubPages.FEATURE.value: _dt_features,
+        SubPages.PARAM.value: _dt_params,
     }
+
+    if page in page_handlers:
+        page_handlers[page]()
 
 
 def _xgboost() -> None:
@@ -67,11 +94,15 @@ def _xgboost() -> None:
                     key='xgb_model_page',
                     horizontal=True,
                     label_visibility='collapsed',
+                    index=None,
                     )
     page_handlers = {
-        SubPages.INTRO.value: _intro,
         SubPages.FEATURE.value: _dt_features,
+        SubPages.PARAM.value: _dt_params,
     }
+
+    if page in page_handlers:
+        page_handlers[page]()
 
 
 def _svm() -> None:
@@ -81,21 +112,101 @@ def _svm() -> None:
                     key='svm_model_page',
                     horizontal=True,
                     label_visibility='collapsed',
+                    index=None,
                     )
     page_handlers = {
-        SubPages.INTRO.value: _intro,
         SubPages.FEATURE.value: _dt_features,
+        SubPages.PARAM.value: _dt_params,
     }
+
+    if page in page_handlers:
+        page_handlers[page]()
+
+
+def _parse_results_log(log_text: str) -> pd.DataFrame:
+    """Parses the raw log text into a structured DataFrame."""
+    records = []
+    # Split the log into individual report blocks
+    report_blocks = re.split(r"INFO: \[ensemble_learning.*?\n", log_text)
+
+    for block in report_blocks:
+        if not block.strip():
+            continue
+
+        model_match = re.search(r"Evaluating on attack type: (\w+)", block)
+        attack_type = model_match.group(1) if model_match else "Unknown"
+
+        model_name = "Decision Tree" if "Decision Tree" in block else "XGBoost"
+
+        class_1_match = re.search(
+            r"\s+1\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+(\d+)", block)
+        if class_1_match:
+            precision, recall, f1_score, support = class_1_match.groups()
+        else:
+            precision, recall, f1_score, support = 0, 0, 0, 0
+
+        # Extract overall accuracy
+        accuracy_match = re.search(r"accuracy\s+([\d.]+)", block)
+        accuracy = accuracy_match.group(1) if accuracy_match else 0
+
+        records.append({
+            "Model": model_name,
+            "Attack Type": attack_type.capitalize(),
+            "Precision": float(precision),
+            "Recall": float(recall),
+            "F1-Score": float(f1_score),
+            "Accuracy": float(accuracy)
+        })
+
+    return pd.DataFrame(records)
+
+
+def _show_results_page() -> None:
+    """Displays the parsed model results in charts and tables."""
+    st.title("Model Performance Results")
+    base = Path(__file__).resolve().parents[0]
+    result_dir = base / "results"
+    results_log = result_dir / "supervised_models"
+
+    raw_log = ''
+    try:
+        with open(results_log, 'r', encoding='utf8') as res:
+            raw_log = res.read()
+    except (FileExistsError, FileExistsError) as err:
+        st.error(f'The results file "{results_log}" is not accessible: {err}')
+    df = _parse_results_log(raw_log)
+
+    metric = st.selectbox(
+        "Select a metric to compare:",
+        ["F1-Score", "Recall", "Precision", "Accuracy"]
+    )
+
+    st.subheader(f"Comparison of {metric}")
+
+    chart_df = df.pivot(index='Attack Type', columns='Model', values=metric)
+    st.bar_chart(chart_df)
+
+    st.subheader("Detailed Results Table")
+
+    display_df = df.copy()
+    for col in ["Precision", "Recall", "F1-Score", "Accuracy"]:
+        display_df[col] = display_df[col].map(lambda x: f"{x:.2f}")
+
+    st.dataframe(display_df, width='stretch')
 
 
 def supervised_models() -> None:
     """supervised models used in the training"""
+    intro_check = st.checkbox('Introduction', key='Intro_Supervised_Models')
+    if intro_check:
+        _intro()
     pages = [page.value for page in SupervisedModels]
     page = st.radio("**Applied Supervised Models**",
                     pages,
                     key='uupervised_model_page',
                     horizontal=True,
                     label_visibility='collapsed',
+                    index=None,
                     )
 
     page_handlers = {
@@ -105,7 +216,5 @@ def supervised_models() -> None:
     }
     if page in page_handlers:
         page_handlers[page]()
+    _show_results_page()
 
-
-if __name__ == '__main__':
-    pass

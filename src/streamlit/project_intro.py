@@ -16,9 +16,6 @@ except ImportError:
 
 def _display_can_bus_title() -> None:
     st.title("CAN Bus Anomaly Detection")
-    st.markdown(
-        "### A Machine Learning Approach for Vehicle Security")
-    st.markdown("---")
 
 
 def _intro() -> None:
