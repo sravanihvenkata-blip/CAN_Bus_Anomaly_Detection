@@ -47,6 +47,7 @@ class DistrPages(Enum):
 
 
 class Label(Enum):
+    """Set the colors and labels for the attack types"""
     NORMAL = (0, 'Normal', 'darkblue')
     DOS = (1, 'DoS', 'gold')
     FUZZY = (2, 'Fuzzy', 'maroon')
