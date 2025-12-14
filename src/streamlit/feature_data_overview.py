@@ -72,30 +72,51 @@ def _show_anatomy_pic() -> None:
         st.warning("The picture cannot be shown right now!")
 
 
-def _show_data_tabels(
+def _show_data_tables(
         train_df: pd.DataFrame | None, test_df: pd.DataFrame | None) -> None:
     st.header("Dataset Overview")
+
+    label_map = {
+        0: "Normal (0)",
+        1: "DoS (1)",
+        2: "Fuzzy (2)",
+    }
+
+    def label_counts(df: pd.DataFrame) -> pd.Series:
+        # counts as integers (good for plotting / logic)
+        return df["label"].map(label_map).value_counts(dropna=False)
+
+    def counts_table(counts: pd.Series) -> pd.DataFrame:
+        # pretty display with 10_000 style
+        out = counts.rename("Count").to_frame()
+        out["Count"] = out["Count"].map(lambda x: f"{int(x):_}")
+        return out
+
     col1, col2 = st.columns(2)
 
     with col1:
-        st.subheader("Training Data (Normal)")
-        if train_df is not None:
-            st.write(train_df.head())
-            st.write(f"Shape: {train_df.shape}")
-            st.write("Label Distribution:")
-            st.write(train_df['label'].value_counts())
+        st.subheader("Training Data")
+        if train_df is None or train_df.empty:
+            st.error("No training data loaded.")
         else:
-            st.error("It does seemes the you trained nothing!")
+            st.write(train_df.head())
+            st.write(f"Shape: {train_df.shape[0]:_} rows × "
+                     f"{train_df.shape[1]:_} columns")
+            st.write("Label Distribution:")
+            st.dataframe(
+                counts_table(label_counts(train_df)), use_container_width=True)
 
     with col2:
-        st.subheader("Testing Data (Attacks)")
-        if test_df is not None:
-            st.write(test_df.head())
-            st.write(f"Shape: {test_df.shape}")
-            st.write("Label Distribution (0=Normal, 1=DoS, 2=Fuzzy):")
-            st.write(test_df['label'].value_counts())
+        st.subheader("Testing Data")
+        if test_df is None or test_df.empty:
+            st.error("No testing data loaded.")
         else:
-            st.error("It does seemes the you tested nothing!")
+            st.write(test_df.head())
+            st.write(f"Shape: {test_df.shape[0]:_} rows × "
+                     f"{test_df.shape[1]:_} columns")
+            st.write("Label Distribution:")
+            st.dataframe(
+                counts_table(label_counts(test_df)), use_container_width=True)
 
 
 @st.cache_data
@@ -147,7 +168,7 @@ def _show_top_can_id(df_i: pd.DataFrame, max_id: int = 20) -> None:
                 "across different labels (Log Scale).")
 
     viz_df, mixed_top_ids = _get_top_frequent_can_id(df_i, max_id)
-    fig4, ax4 = plt.subplots(figsize=(18, 8))
+    fig4, ax4 = plt.subplots(figsize=(12, 6))
     sns.countplot(data=viz_df,
                   x='can_id',
                   hue='Label Name',
@@ -177,7 +198,7 @@ def _show_iat_ditribution(df_i: pd.DataFrame) -> None:
         plot_data = df_i.copy()
         plot_data['Label Name'] = plot_data['label'].map(LABEL_NAME_MAP)
 
-        fig5, ax5 = plt.subplots(figsize=(10, 5))
+        fig5, ax5 = plt.subplots(figsize=(9, 5))
         sns.histplot(
             data=plot_data,
             x=iat_col,
@@ -327,7 +348,7 @@ def data_overview(train_df: pd.DataFrame | None, test_df: pd.DataFrame | None
         _show_anatomy_pic()
 
     if page == DataPages.OVERVIEW.value:
-        _show_data_tabels(train_df, test_df)
+        _show_data_tables(train_df, test_df)
 
     if page == DataPages.DIST_VIZ.value:
         _show_distributions(test_df)
