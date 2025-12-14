@@ -325,8 +325,16 @@ def _shap() -> None:
     results = st.session_state.hybrid_results
     iforest = results['iforest_model']
     x_test = results['x_test_processed']
-    # Use a small sample for visualization speed
-    x_test_sample = x_test[:100]
+    # Use a larger, random sample for better representation
+    # (1000 points provides a good balance between speed and graph quality)
+    if len(x_test) > 1000:
+        # Use numpy random choice for efficiency on arrays
+        # Use a fixed seed for consistency across re-runs
+        np.random.seed(42)
+        indices = np.random.choice(x_test.shape[0], 1000, replace=False)
+        x_test_sample = x_test[indices]
+    else:
+        x_test_sample = x_test
 
     st.subheader("SHAP Values - Feature Contribution")
 
@@ -352,6 +360,7 @@ def _shap() -> None:
         shap.summary_plot(
             shap_values_lof, x_test_sample,
             feature_names=FEATURES, show=False)
+        plt.xlim(-50, 20)
         st.pyplot(fig_lof)
 
     # Cache the figures
