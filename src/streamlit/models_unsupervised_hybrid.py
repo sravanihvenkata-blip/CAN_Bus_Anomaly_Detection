@@ -280,12 +280,11 @@ def _intro() -> None:
     slides_dir = base / "slides"
 
     all_slides = sorted(list(slides_dir.glob("unsupervised-hybrid*.png")))
-    slide_files = [all_slides[3], all_slides[5]]
 
-    if st.session_state.current_slide >= len(slide_files):
+    if st.session_state.current_slide >= len(all_slides):
         st.session_state.current_slide = 0
 
-    presenter(slides=slide_files, ran_seed=97, length=14)
+    presenter(slides=all_slides, ran_seed=97, length=14)
 
 
 def _extra_slides() -> None:
@@ -294,15 +293,13 @@ def _extra_slides() -> None:
 
     base = Path(__file__).resolve().parents[0]
     slides_dir = base / "slides"
-    all_slides = sorted(list(slides_dir.glob("unsupervised-hybrid*.png")))
+    all_slides = sorted(
+        list(slides_dir.glob("extra_unsupervised-hybrid*.png")))
 
-    # Remaining slides (all except 2 and 4)
-    slide_files = [s for i, s in enumerate(all_slides) if i not in [3, 5]]
-
-    if st.session_state.current_slide >= len(slide_files):
+    if st.session_state.current_slide >= len(all_slides):
         st.session_state.current_slide = 0
 
-    presenter(slides=slide_files, ran_seed=100, length=14)
+    presenter(slides=all_slides, ran_seed=100, length=14)
 
 
 def _shap() -> None:
