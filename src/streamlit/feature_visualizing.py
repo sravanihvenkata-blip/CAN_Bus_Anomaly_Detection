@@ -31,7 +31,8 @@ def _compute_features(train_df: pd.DataFrame, test_df: pd.DataFrame
 
 
 def _sampler_slider(df_i: pd.DataFrame) -> pd.DataFrame:
-    sample_size = st.sidebar.slider("Sample Size for Plots", 1000, 50000, 5000)
+    sample_size = st.sidebar.slider(
+        "Sample Size for Plots", 1_000, 50_000, 5_000)
     plot_df = (
         df_i
         .groupby('label', group_keys=False)
