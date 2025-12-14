@@ -15,7 +15,6 @@ import streamlit as st
 
 class SupervisedModels(Enum):
     """Studied models"""
-    # INTRO = 'Introduction'
     DT = 'Decision Tree'
     XGB = 'XGBoost'
     SVM = 'Support Vector Machines'
@@ -26,10 +25,15 @@ class SubPages(Enum):
     """sub pages for eavery main model"""
     FEATURE = 'Features'
     PARAM = 'Parameters'
-    TRAIN = 'Training models on a subset and running detection logic'
-    SHAP = "Value of Contribution (SHAP)"
     NONE = None
 
+
+class FileAttack(Enum):
+    """Type of the attack in the files"""
+    DOS = 'DoS'
+    FORCE = 'Fuzzy (Force)'
+    STANDSTILL = 'Fuzzy (Standstill)'
+    RPM = 'Fuzzy (Rpm)'
 
 
 def _intro() -> None:
@@ -40,7 +44,6 @@ def _intro() -> None:
     slide_files = sorted(list(slides_dir.glob("supervised*.png")))
 
     presenter(slides=slide_files, ran_seed=377, length=17)
-
 
 
 def _dt_features() -> None:
@@ -181,9 +184,18 @@ def _show_results_page() -> None:
         ["F1-Score", "Recall", "Precision", "Accuracy"]
     )
 
+    label_map = {
+        'Dos': 'DoS',
+        'Force': 'Fuzzy (Force)',
+        'Standstill': 'Fuzzy (Standstill)',
+        'Rpm': 'Fuzzy (Rpm)'}
+    df["Attack Type"] = (df["Attack Type"]
+                         .map(label_map)
+                         .fillna(df["Attack Type"]))
     st.subheader(f"Comparison of {metric}")
 
     chart_df = df.pivot(index='Attack Type', columns='Model', values=metric)
+
     st.bar_chart(chart_df)
 
     st.subheader("Detailed Results Table")
@@ -195,11 +207,7 @@ def _show_results_page() -> None:
     st.dataframe(display_df, width='stretch')
 
 
-def supervised_models() -> None:
-    """supervised models used in the training"""
-    intro_check = st.checkbox('Introduction', key='Intro_Supervised_Models')
-    if intro_check:
-        _intro()
+def _models_selection() -> None:
     pages = [page.value for page in SupervisedModels]
     page = st.radio("**Applied Supervised Models**",
                     pages,
@@ -216,5 +224,16 @@ def supervised_models() -> None:
     }
     if page in page_handlers:
         page_handlers[page]()
-    _show_results_page()
 
+
+def supervised_models() -> None:
+    """supervised models used in the training"""
+    intro_check = st.checkbox('Introduction', key='Intro_Supervised_Models')
+    model_check = st.checkbox('Models', key='Supervised_Models')
+    result_check = st.checkbox('Results', key='Supervised_Results')
+    if intro_check:
+        _intro()
+    if model_check:
+        _models_selection()
+    if result_check:
+        _show_results_page()
