@@ -141,9 +141,9 @@ def _parse_results_log(log_text: str) -> pd.DataFrame:
         class_1_match = re.search(
             r"\s+1\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+(\d+)", block)
         if class_1_match:
-            precision, recall, f1_score, support = class_1_match.groups()
+            precision, recall, f1_score, _ = class_1_match.groups()
         else:
-            precision, recall, f1_score, support = 0, 0, 0, 0
+            precision, recall, f1_score, _ = 0, 0, 0, 0
 
         # Extract overall accuracy
         accuracy_match = re.search(r"accuracy\s+([\d.]+)", block)

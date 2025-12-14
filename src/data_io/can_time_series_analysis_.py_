@@ -1,0 +1,268 @@
+"""
+Inspect patterns such as periodic CAN ID behavior, message
+frequency, or entropy
+"""
+
+import sys
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import numpy as np
+
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import silhouette_score
+from sklearn.decomposition import PCA
+
+from statsmodels.tsa.seasonal import seasonal_decompose
+from scipy.stats import entropy
+import seaborn as sns, matplotlib.pyplot as plt
+import matplotlib.pyplot as plt
+
+try:
+    from ..utils import logger
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from src.utils import logger
+
+
+def safe_plot(func):
+    """Wrapper for closing figure! Sanity care!"""
+    def wrapper(*args, **kwargs):
+        plt.close('all')
+        result = func(*args, **kwargs)
+        plt.close('all')
+        return result
+    return wrapper
+
+
+def make_pname(fig_path: str, fig_extension: str, pre_name: str,
+               log: logger.logging.Logger
+               ) -> Path:
+    """Make the path for the output figure"""
+    base_dir: Path = Path(__file__).resolve().parents[2]
+    fig_dir: Path = base_dir / Path(fig_path)
+    if not fig_dir.exists():
+        log.info(f"Creating figure directory: {fig_dir}")
+        fig_dir.mkdir(parents=True, exist_ok=True)
+    pname: Path = fig_dir / f"{pre_name}.{fig_extension}"
+    return pname
+
+
+class TimeAnalysis:
+    """Checking the times in the different data sets"""
+
+    def __init__(self,
+                 fig_path: str,
+                 fig_extension: str,
+                 log: logger.logging.Logger) -> None:
+        self.log = log
+        self.fig_path = fig_path
+        self.fig_extension = fig_extension
+    
+    def time_analyzer(self, file_df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Iterate through CAN data files and perform time-series decomposition
+        on message frequency or timing irregularity.
+        """
+
+        time_df: pd.DataFrame = self._make_time_df(file_df)
+        df = pd.merge(left=file_df, right=time_df, on='path')
+        self.plot_time_analyzed(df)
+        return df
+
+    def _make_time_df(self, file_df: pd.DataFrame) -> pd.DataFrame:
+
+        records = []
+        for _, row in file_df.iterrows():
+            df = pd.read_parquet(row['path'])
+            df['timestamp'] = \
+                pd.to_datetime(df['timestamp'], unit='s', errors='coerce')
+            df['delta_t'] = df['timestamp'].diff().dt.total_seconds().fillna(0)
+            series = \
+                df.set_index('timestamp')['delta_t'].resample("100ms").mean()
+            metrics: dict[str, Any] = self._analyze_series(series)
+            metrics['path'] = row['path']
+            records.append(metrics)
+        metrics_df = pd.DataFrame(records)
+        self.log.info(
+            f"Metric of timestapms: df with columns:\n\t{metrics_df.columns}")
+        return metrics_df
+
+
+    def _analyze_series(self, series: pd.Series) -> dict[str, Any]:
+        """compute compact time series descriptors"""
+        series = series.dropna()
+        if len(series) < 200:
+            return {}
+
+        res = seasonal_decompose(
+            series, model='additive', period=max(10, int(len(series)//20)))
+        var_total = np.nanvar(series)
+        metrics = {
+            "mean_dt": series.mean(),
+            "std_dt": series.std(),
+            "trend_strength": \
+                np.nanvar(res.trend) / var_total if var_total else np.nan,
+            "seasonal_strength": \
+                np.nanvar(res.seasonal) / var_total if var_total else np.nan,
+            "residual_var": np.nanvar(res.resid),
+            "autocorr_lag1": series.autocorr(lag=1),
+            "entropy": entropy(np.histogram(series, bins=20)[0] + 1e-9)
+        }
+
+        return metrics
+
+    def _combine_cols(self, df: pd.DataFrame, col_a: str, col_b: str,
+                      data_col: str) -> pd.DataFrame:
+        """Make a combinations between columns"""
+        filtered_df = df.dropna(subset=[col_a, col_b, data_col]).copy()
+        filtered_df[f'{col_a}_{col_b}'] = \
+            filtered_df[col_a] + filtered_df[col_b]
+        return filtered_df
+
+    def plot_time_analyzed(self, df: pd.DataFrame) -> None:
+        """Call out all the plots"""
+        self._plot_vehicle_entropy(df)
+        self._plot_vs_data_tape(df)
+
+    @safe_plot
+    def _plot_vehicle_entropy(self, df: pd.DataFrame) -> None:
+        col_a = 'attack_type'
+        col_b='vehicle'
+        data_col='entropy'
+        fig = plt.figure(figsize=(16,9))
+        attack_vehicle: pd.DataFrame = self._combine_cols(
+            df, col_a, col_b, data_col)
+        sns.violinplot(data=attack_vehicle, x=f'{col_a}_{col_b}', y=data_col)
+        plt.xticks(rotation=45)
+        pname: Path = make_pname(
+            self.fig_path, self.fig_extension, 'vehicle_entropy', self.log)
+        plt.tight_layout()
+        fig.savefig(pname)
+
+    @safe_plot
+    def _plot_vs_data_tape(self, df: pd.DataFrame) -> None:
+        metrics = ["mean_dt", "std_dt", "trend_strength", "seasonal_strength",
+           "residual_var", "autocorr_lag1", "entropy"]
+        x_col:str = 'data_type'
+        for y_col in metrics:
+            fig = plt.figure(figsize=(16,9))
+            sns.violinplot(data=df, x=x_col, y=y_col)
+            plt.xticks(rotation=45, fontsize=18)
+            plt.yticks(fontsize=18)
+            plt.xlabel(x_col, fontsize=18)
+            plt.ylabel(y_col, fontsize=18)
+            plt.title(f"{y_col} across data types", fontsize=18)
+
+            pname: Path = make_pname(self.fig_path, self.fig_extension,
+                                     f'datatype_{y_col}', self.log)
+            plt.tight_layout()
+            fig.savefig(pname)
+
+
+class PCAAnalysis:
+    """Apply PCA to the time metrics"""
+
+    def __init__(self,
+                 fig_path: str,
+                 fig_extension: str,
+                 log: logger.logging.Logger) -> None:
+        self.log = log
+        self.fig_path = fig_path
+        self.fig_extension = fig_extension
+
+    def do_pca(self, df: pd.DataFrame) -> pd.DataFrame | None:
+        """Compute PCA on the time metrics and save a simple
+        explained-variance plot"""
+        features = ["mean_dt", "std_dt", "trend_strength", "seasonal_strength",
+                    "residual_var", "autocorr_lag1", "entropy"]
+        if not set(features).issubset(list(df.columns)):
+            self.log.error(
+                "Required features for PCA are not present in the dataframe")
+            return None
+
+        x = df[features].dropna()
+        if x.shape[0] < 2:
+            self.log.error(
+                "Not enough rows with complete feature set to run PCA")
+            return None
+
+        scaler = StandardScaler()
+        x_scaled = scaler.fit_transform(x)
+
+        n_components = min(2, x_scaled.shape[1])
+        pca = PCA(n_components=n_components, random_state=42)
+        comps = pca.fit_transform(x_scaled)
+        comps_df = pd.DataFrame(
+            comps,
+            columns=[f"PC{i+1}" for i in range(comps.shape[1])],
+            index=x.index)
+
+        # merge components back for possible downstream use
+        result_df = df.join(comps_df, how='left')
+
+        # plot explained variance
+        fig = plt.figure(figsize=(8, 6))
+        plt.bar(range(1, len(pca.explained_variance_ratio_)+1),
+                pca.explained_variance_ratio_)
+        plt.xlabel("Principal Component")
+        plt.ylabel("Explained Variance Ratio")
+        plt.title("PCA Explained Variance")
+        pname = make_pname(self.fig_path,
+                           self.fig_extension,
+                           "pca_explained_variance",
+                           self.log)
+        plt.tight_layout()
+        fig.savefig(pname)
+        plt.close(fig)
+
+        if "data_type" in df.columns:
+            fig = plt.figure(figsize=(10, 7))
+            sns.scatterplot(data=result_df, x="PC1", y="PC2", hue="data_type", s=70, alpha=0.8)
+            plt.title("PCA Projection of CAN Time-Series Metrics")
+            plt.xlabel(f"PC1 ({pca.explained_variance_ratio_[0]*100:.1f}% var)")
+            plt.ylabel(f"PC2 ({pca.explained_variance_ratio_[1]*100:.1f}% var)")
+            plt.legend(bbox_to_anchor=(1.05, 1), loc="upper left")
+            plt.tight_layout()
+            pname = make_pname(self.fig_path, self.fig_extension, "pca_scatter_by_datatype", self.log)
+            fig.savefig(pname)
+            plt.close(fig)
+            self.log.info(f"Saved PCA scatter plot to {pname}")
+
+        # ---- Plot 3: Feature loadings heatmap ----
+        loadings = pd.DataFrame(
+            pca.components_.T,
+            columns=[f"PC{i+1}" for i in range(pca.n_components_)],
+            index=features,
+        )
+        fig = plt.figure(figsize=(6, 4))
+        sns.heatmap(loadings, annot=True, cmap="coolwarm", center=0, fmt=".2f")
+        plt.title("Feature Loadings on Principal Components")
+        plt.tight_layout()
+        pname = make_pname(self.fig_path, self.fig_extension, "pca_feature_loadings", self.log)
+        fig.savefig(pname)
+        plt.close(fig)
+        self.log.info(f"Saved PCA loadings heatmap to {pname}")
+        
+        df_i = result_df.copy()
+        # simplify classes
+        df_i["class"] = np.where(df_i["data_type"] == "attack-free", "normal", "attack")
+        x_i = df_i[["PC1", "PC2"]].values
+        labels = (df_i["class"] == "attack").astype(int)  # binary labels: 1 = attack, 0 = normal
+
+        score = silhouette_score(x_i, labels)
+        self.log.info(f"Silhouette score (attack vs normal): {score:.3f}")
+
+        normal_center = df_i[df_i["class"]=="normal"][["PC1","PC2"]].mean().values
+        attack_center = df_i[df_i["class"]=="attack"][["PC1","PC2"]].mean().values
+
+        dist = np.linalg.norm(normal_center - attack_center)
+        self.log.info(f"Centroid distance (normal vs attack) = {dist:.2f}")
+        plt.figure(figsize=(8,6))
+        sns.scatterplot(data=df_i, x="PC1", y="PC2", hue="class", s=70, alpha=0.8)
+        plt.title(f"PCA separation (Silhouette={score:.2f}, Dist={dist:.2f})")
+        plt.tight_layout()
+        plt.show()
+
+        return result_df

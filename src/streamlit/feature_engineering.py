@@ -7,10 +7,6 @@ Feature selection and engineerings
 import pandas as pd
 import numpy as np
 
-from sklearn.preprocessing import StandardScaler  # type: ignore
-from sklearn.decomposition import PCA  # type: ignore
-from sklearn.manifold import TSNE  # type: ignore
-
 
 def _calculate_rolling_volatility(df_i: pd.DataFrame, payload_cols: list[str],
                                   window: int = 5) -> pd.Series:
@@ -145,55 +141,6 @@ def _add_new_id_feature(df_i: pd.DataFrame, train_df_ref: pd.DataFrame
 
     df_i['is_new_id'] = \
         df_i['can_id'].apply(lambda x: 1 if x not in valid_ids else 0)
-    return df_i
-
-
-def _calculate_pca_features(
-        df_i: pd.DataFrame, features=None, n_components: int = 2
-        ) -> pd.DataFrame:
-    """
-    Calculates PCA components for the dataframe.
-    """
-    if features is None:
-        features = [f'data{i}' for i in range(8) if f'data{i}' in df_i.columns]
-        if not features:
-            return df_i
-
-    x = df_i[features].fillna(0).values
-    x = StandardScaler().fit_transform(x)
-
-    pca = PCA(n_components=n_components)
-    principal_components = pca.fit_transform(x)
-
-    for i in range(n_components):
-        df_i[f'pca_{i+1}'] = principal_components[:, i]
-
-    return df_i
-
-
-def _calculate_tsne_features(
-        df_i: pd.DataFrame, features=None, n_components: int = 2,
-        perplexity: int = 30, n_iter: int = 1000) -> pd.DataFrame:
-    """
-    Calculates t-SNE components. WARNING: Slow on large datasets.
-    """
-    if features is None:
-        features = [f'data{i}' for i in range(8) if f'data{i}' in df_i.columns]
-        if not features:
-            return df_i
-
-    x = df_i[features].fillna(0).values
-    x = StandardScaler().fit_transform(x)
-
-    tsne = TSNE(n_components=n_components,
-                perplexity=perplexity,
-                max_iter=n_iter,
-                random_state=42)
-    tsne_results = tsne.fit_transform(x)
-
-    for i in range(n_components):
-        df_i[f'tsne_{i+1}'] = tsne_results[:, i]
-
     return df_i
 
 
