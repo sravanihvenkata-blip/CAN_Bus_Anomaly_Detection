@@ -46,6 +46,22 @@ class DistrPages(Enum):
     NONE = None
 
 
+class Label(Enum):
+    NORMAL = (0, 'Normal', 'darkblue')
+    DOS = (1, 'DoS', 'gold')
+    FUZZY = (2, 'Fuzzy', 'maroon')
+
+    def __init__(self, code: int, name: str, color: str):
+        self.code = code
+        self.label = name
+        self.color = color
+
+
+LABEL_NAME_MAP = {l.code: l.label for l in Label}
+LABEL_COLOR_MAP = {l.code: l.color for l in Label}
+PALETTE_BY_LABEL = {l.label: l.color for l in Label}
+
+
 def _show_anatomy_pic() -> None:
     base_path = Path(__file__).parent / "figs" / "features"
     pic_path = base_path / "can_message.png"
@@ -135,7 +151,7 @@ def _show_top_can_id(df_i: pd.DataFrame, max_id: int = 20) -> None:
                   x='can_id',
                   hue='Label Name',
                   order=mixed_top_ids,
-                  palette='tab10',
+                  palette=PALETTE_BY_LABEL,
                   ax=ax4)
 
     plt.title(f"Combined Top {max_id} CAN IDs from Each Label")
@@ -149,7 +165,6 @@ def _show_top_can_id(df_i: pd.DataFrame, max_id: int = 20) -> None:
 
 @check_df_input
 def _show_iat_ditribution(df_i: pd.DataFrame) -> None:
-
     iat_col: str | None = 'iat'
     if iat_col not in df_i.columns:
         if 'iat_rolling_mean_20' in df_i.columns:
@@ -158,16 +173,21 @@ def _show_iat_ditribution(df_i: pd.DataFrame) -> None:
             iat_col = None
 
     if iat_col:
+        plot_data = df_i.copy()
+        plot_data['Label Name'] = plot_data['label'].map(LABEL_NAME_MAP)
+
         fig5, ax5 = plt.subplots(figsize=(10, 5))
-        sns.histplot(data=df_i,
-                     x=iat_col,
-                     hue='label',
-                     log_scale=True,
-                     bins=100,
-                     alpha=0.6,
-                     palette='crest',
-                     ax=ax5)
-        plt.title("IAT Distribution by Label (Log Scale)")
+        sns.histplot(
+            data=plot_data,
+            x=iat_col,
+            hue='Label Name',
+            log_scale=True,
+            bins=100,
+            alpha=0.6,
+            palette=PALETTE_BY_LABEL,
+            ax=ax5
+        )
+        ax5.set_title("IAT Distribution by Label (Log Scale)")
         st.pyplot(fig5)
     else:
         st.warning("IAT feature not found.")
@@ -184,7 +204,7 @@ def _show_data_byte_hist(df_i: pd.DataFrame, data_cols: list[str]) -> None:
         for i, col in enumerate(data_cols):
             sns.histplot(data=df_i, x=col, hue='Label Name',
                          bins=20,
-                         palette='Paired',
+                         palette=PALETTE_BY_LABEL,
                          ax=axes6[i],
                          alpha=0.6)
 
@@ -213,7 +233,8 @@ def _show_data_byte_violin(df_i: pd.DataFrame, data_cols: list[str]
                            y=col,
                            ax=axes7[i],
                            cut=0,
-                           palette='muted')
+                           palette=PALETTE_BY_LABEL,
+                           )
 
             axes7[i].set_title(f"Violin Plot: {col}")
 
@@ -237,7 +258,8 @@ def _show_data_byte_box(df_i: pd.DataFrame, data_cols: list[str]
                         x='Label Name',
                         y=col,
                         ax=axes8[i],
-                        palette='muted')
+                        palette=PALETTE_BY_LABEL,
+                        )
             axes8[i].set_title(f"Boxplot: {col}")
 
         for j in range(i+1, len(axes8)):
@@ -260,8 +282,7 @@ def _show_distributions(test_df: pd.DataFrame | None) -> None:
                 lambda x: x.sample(n=min(len(x), sample_size), random_state=42)
                 )
             .reset_index(drop=True))
-        plot_df['Label Name'] = \
-            plot_df['label'].map({0: 'Normal', 1: 'DoS', 2: 'Fuzzy'})
+        plot_df["Label Name"] = plot_df["label"].map(LABEL_NAME_MAP)
     else:
         return
 
