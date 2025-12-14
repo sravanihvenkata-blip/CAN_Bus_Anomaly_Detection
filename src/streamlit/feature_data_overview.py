@@ -50,7 +50,7 @@ class Label(Enum):
     """Set the colors and labels for the attack types"""
     NORMAL = (0, 'Normal', 'darkblue')
     DOS = (1, 'DoS', 'gold')
-    FUZZY = (2, 'Fuzzy', 'maroon')
+    FUZZY = (2, 'Fuzzy', 'orangered')
 
     def __init__(self, code: int, name: str, color: str):
         self.code = code
