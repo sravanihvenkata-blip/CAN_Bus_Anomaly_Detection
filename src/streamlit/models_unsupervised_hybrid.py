@@ -28,13 +28,14 @@ import seaborn as sns  # type: ignore
 from presenter import presenter  # type: ignore
 from feature_engineering import feature_engineering_pipeline  # type: ignore
 
+import joblib  # type: ignore
+import shap  # type: ignore
+
 import streamlit as st
-import joblib
-import shap
 
 # Setup caching
-cache_dir = ".cache"
-memory = joblib.Memory(cache_dir, verbose=0)
+CASH_DIR = ".cache"
+memory = joblib.Memory(CASH_DIR, verbose=0)
 
 
 class MainPages(Enum):
