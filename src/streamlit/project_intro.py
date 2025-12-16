@@ -1,0 +1,39 @@
+
+"""
+Streamlit app for the final presentation
+
+"""
+import sys
+from pathlib import Path
+import streamlit as st
+
+try:
+    from .presenter import presenter  # type: ignore
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from presenter import presenter  # type: ignore
+
+
+def _display_can_bus_title() -> None:
+    st.title("CAN Bus Anomaly Detection")
+
+
+def _intro() -> None:
+
+    base = Path(__file__).resolve().parents[0]
+    slides_dir = base / "slides"
+
+    slide_files = sorted(list(slides_dir.glob("*slides*.png")))
+
+    presenter(slides=slide_files, ran_seed=17, length=14)
+
+
+def project_intro() -> None:
+    """Welcome page"""
+
+    _display_can_bus_title()
+    _intro()
+
+
+if __name__ == '__main__':
+    project_intro()

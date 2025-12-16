@@ -1,3 +1,9 @@
+# User files
+*.log.*
+*.pdf
+*.Keep
+
+
 data/raw/test
 data/raw/train
 # Python

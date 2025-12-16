@@ -1,0 +1,11 @@
+columns:
+  - timestamp
+  - arbitration_id
+  - data_field
+  - attack
+
+columns_format:
+  - timestamp: float
+  - arbitration_id: str
+  - data_field: str
+  - attack: int

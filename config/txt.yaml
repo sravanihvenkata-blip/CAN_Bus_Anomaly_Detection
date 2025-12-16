@@ -1,0 +1,5 @@
+labels:
+- Attack_free_dataset: attack_free
+- DoS_attack_dataset: DoS_attack
+- Fuzzy_attack_dataset: Fuzzy_attack
+- Impersonation_attack_dataset: Impersonation_attack

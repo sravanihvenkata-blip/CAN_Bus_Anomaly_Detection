@@ -1,0 +1,53 @@
+# =========================================
+# Preprocessing configuration file
+# =========================================
+
+base: "data/processed"
+
+subsets:
+  - "can-train-and-test"
+  - "OTIDS"
+
+data_format: "gzip"
+
+figure_path: "reports/figures/preprocessing"
+fig_format: "jpeg"
+
+# =========================================
+# Selection filters for dataset organization
+# =========================================
+selection:
+
+  # which experimental sets to include
+  set:
+    - set_01
+    - set_04
+
+  # tests and trains references
+  category:
+    train:
+      - train_01
+    test:
+      - test_01
+      - test_04
+
+  # vehicle familiarity categories
+  vehicle:
+    - known_vehicle
+    - unknown_vehicle
+
+  # attack scenarios (to focus on)
+  attack_scenario:
+    - known_attack
+    - unknown_attack
+  
+  attack:
+    - attacked
+    - attack-free
+
+  # specific experiments or attacks
+  data_label:
+    - DoS
+    - fuzzing
+    - force-neutral
+    - attack-free

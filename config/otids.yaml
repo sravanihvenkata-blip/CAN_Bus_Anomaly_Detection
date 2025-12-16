@@ -1,0 +1,12 @@
+base: "data/raw/OTIDS"
+
+cleaned_base:
+  - "data/raw/OTIDS": "data/processed/OTIDS"
+
+files:
+  - Attack_free_dataset.txt
+  - DoS_attack_dataset.txt
+  - Fuzzy_attack_dataset.txt 
+  - Impersonation_attack_dataset.txt
+
+drop_nan: False
