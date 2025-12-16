@@ -76,7 +76,7 @@ def _rolling_sample_plot(df_i: pd.DataFrame) -> None:
 
 def _heuristic_sample_plot(df_i: pd.DataFrame) -> None:
     st.subheader("3. New ID Check (Heuristic)")
-    fig3, ax3 = plt.subplots(figsize=(8, 5))
+    fig3, ax3 = plt.subplots(figsize=(6, 3))
     sns.countplot(x='Label Name', hue='is_new_id', data=df_i, ax=ax3)
     plt.legend(title='Is New ID')
     st.pyplot(fig3)

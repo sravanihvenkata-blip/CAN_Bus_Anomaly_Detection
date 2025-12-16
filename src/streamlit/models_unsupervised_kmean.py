@@ -13,11 +13,9 @@ import streamlit as st
 
 class MainPages(Enum):
     """Pages in hybrid section"""
-    INTRO = 'Introduction'
-    FEATURE = 'Features'
-    PARAM = 'Parameters'
-    TRAIN = 'Training models on a subset and running detection logic'
-    SHAP = "Value of Contribution (SHAP)"
+    INTRO = 'Concept & Key Findings'
+    # FEATURE = 'Features'
+    # PARAM = 'Parameters'
     NONE = None
 
 
@@ -60,10 +58,9 @@ def kmean_model() -> None:
                     )
 
     page_handlers = {
-        MainPages.TRAIN.value: _train_model,
         MainPages.INTRO.value: _intro,
-        MainPages.FEATURE.value: _feature,
-        MainPages.PARAM.value: _param,
+        # MainPages.FEATURE.value: _feature,
+        # MainPages.PARAM.value: _param,
     }
     if page in page_handlers:
         page_handlers[page]()

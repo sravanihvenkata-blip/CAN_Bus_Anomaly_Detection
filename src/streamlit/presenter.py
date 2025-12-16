@@ -24,7 +24,7 @@ def presenter(slides: list[Path], ran_seed: int = 99, length: int = 12
         return
 
     if n_slide == 1:
-        st.image(str(slides[0]), width="stretch")
+        st.image(str(slides[0]), width="content")
         return
 
     col_prev, _, col_next = st.columns([1, 4, 1])

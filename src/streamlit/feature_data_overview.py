@@ -29,7 +29,7 @@ def check_df_input(func: Callable) -> Callable | None:
 
 class DataPages(Enum):
     """Main pages in the Feature section"""
-    ANATOMY = 'Anatomy of Messages'
+    # ANATOMY = 'Anatomy of Messages'
     OVERVIEW = 'Data Overview'
     DIST_VIZ = 'Ditributions & Hitograms'
     NONE = None
@@ -173,7 +173,7 @@ def _show_top_can_id(df_i: pd.DataFrame, max_id: int = 20) -> None:
                   x='can_id',
                   hue='Label Name',
                   order=mixed_top_ids,
-                  palette=PALETTE_BY_LABEL,
+                  palette='Paired',
                   ax=ax4)
 
     plt.title(f"Combined Top {max_id} CAN IDs from Each Label")
@@ -206,8 +206,8 @@ def _show_iat_ditribution(df_i: pd.DataFrame) -> None:
             log_scale=True,
             bins=100,
             alpha=0.6,
-            palette=PALETTE_BY_LABEL,
-            ax=ax5
+            palette='Paired',
+            ax=ax5,
         )
         ax5.set_title("IAT Distribution by Label (Log Scale)")
         st.pyplot(fig5)
@@ -221,12 +221,11 @@ def _show_data_byte_hist(df_i: pd.DataFrame, data_cols: list[str]) -> None:
         rows = (len(data_cols) + 3) // 4
         fig6, axes6 = plt.subplots(rows, 4, figsize=(20, 5*rows))
         axes6 = axes6.flatten()
-
         i = 0
         for i, col in enumerate(data_cols):
             sns.histplot(data=df_i, x=col, hue='Label Name',
                          bins=20,
-                         palette=PALETTE_BY_LABEL,
+                         palette='Paired',
                          ax=axes6[i],
                          alpha=0.6)
 
@@ -255,7 +254,7 @@ def _show_data_byte_violin(df_i: pd.DataFrame, data_cols: list[str]
                            y=col,
                            ax=axes7[i],
                            cut=0,
-                           palette=PALETTE_BY_LABEL,
+                           palette='Paired',
                            )
 
             axes7[i].set_title(f"Violin Plot: {col}")
@@ -280,7 +279,8 @@ def _show_data_byte_box(df_i: pd.DataFrame, data_cols: list[str]
                         x='Label Name',
                         y=col,
                         ax=axes8[i],
-                        palette=PALETTE_BY_LABEL,
+                        palette='Paired',
+                        legend=False,
                         )
             axes8[i].set_title(f"Boxplot: {col}")
 
@@ -344,8 +344,8 @@ def data_overview(train_df: pd.DataFrame | None, test_df: pd.DataFrame | None
                     horizontal=True,
                     index=None)
 
-    if page == DataPages.ANATOMY.value:
-        _show_anatomy_pic()
+    # if page == DataPages.ANATOMY.value:
+    #     _show_anatomy_pic()
 
     if page == DataPages.OVERVIEW.value:
         _show_data_tables(train_df, test_df)

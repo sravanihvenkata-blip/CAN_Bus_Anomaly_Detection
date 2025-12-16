@@ -40,7 +40,7 @@ memory = joblib.Memory(CASH_DIR, verbose=0)
 
 class MainPages(Enum):
     """Pages in hybrid section"""
-    INTRO = 'Introduction'
+    INTRO = 'Hierarchy Logic'
     FEATURE = 'Features'
     PARAM = 'Parameters'
     TRAIN = 'Training models on a subset and running detection logic...'
@@ -59,7 +59,8 @@ def _set_parameters(train_df: pd.DataFrame) -> tuple[int, int]:
         total_train = len(train_df)
         # Ensure max_value > min_value
         n_samples_iforest = st.slider(
-            "iForest Training Samples", 5000, max(5001, total_train), total_train)
+            "iForest Training Samples", 5000, max(5001, total_train),
+            total_train)
     with col_sample2:
         n_samples_lof = st.slider(
             "LOF Training Samples (Max 50k)", 5000, 50000, 50000)
@@ -361,7 +362,7 @@ def _shap() -> None:
         plt.xlim(-50, 20)
         st.pyplot(fig_lof)
 
-    # Cache the figures
+    # Cache the ft.igures
     st.session_state.shap_results = {
         'fig_if': fig_if,
         'fig_lof': fig_lof
