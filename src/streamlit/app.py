@@ -1,5 +1,6 @@
 """
 Streamlit app for the final presentation
+
 """
 from enum import Enum
 from pathlib import Path
